@@ -171,6 +171,50 @@ Describe 'Invoke-TrustCertificateAction' -Tags 'Unit' {
             }
         }
 
+        It 'Should send tags when Tag is provided' {
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -Tag 'tag1', 'tag2:value' -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and $Body.tags.Count -eq 2 -and $Body.tags[1] -eq 'tag2:value'
+            }
+        }
+
+        It 'Should not send tags when Tag is not provided and the original request has none' {
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and -not $Body.ContainsKey('tags')
+            }
+        }
+
+        It 'Should keep the tags of the original request when Tag is not provided' {
+            Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -like 'certificaterequests/*' } -MockWith {
+                $mockCertRequest | Select-Object *, @{ n = 'tags'; e = { @('keep1', 'keep2:value') } }
+            } -ModuleName $ModuleName
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and $Body.tags.Count -eq 2 -and $Body.tags[0] -eq 'keep1' -and $Body.tags[1] -eq 'keep2:value'
+            }
+        }
+
+        It 'Should replace the tags of the original request when Tag is provided' {
+            Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -like 'certificaterequests/*' } -MockWith {
+                $mockCertRequest | Select-Object *, @{ n = 'tags'; e = { @('keep1') } }
+            } -ModuleName $ModuleName
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -Tag 'new1' -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and $Body.tags.Count -eq 1 -and $Body.tags[0] -eq 'new1'
+            }
+        }
+
+        It 'Should renew without tags when AdditionalParameters sets empty tags' {
+            Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -like 'certificaterequests/*' } -MockWith {
+                $mockCertRequest | Select-Object *, @{ n = 'tags'; e = { @('keep1') } }
+            } -ModuleName $ModuleName
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -AdditionalParameters @{ tags = @() } -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and @($Body.tags).Count -eq 0
+            }
+        }
+
         It 'Should fail for non-CURRENT certificates' {
             Mock -CommandName 'Get-TrustCertificate' -MockWith { $mockCertOldVersion } -ModuleName $ModuleName
             $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Confirm:$false
