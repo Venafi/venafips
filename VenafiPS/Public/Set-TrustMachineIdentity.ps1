@@ -121,7 +121,7 @@ function Set-TrustMachineIdentity {
 
         if ( -not $thisMI ) {
             Write-Error "Machine identity '$MachineIdentity' not found."
-            continue
+            return
         }
 
         $params = @{

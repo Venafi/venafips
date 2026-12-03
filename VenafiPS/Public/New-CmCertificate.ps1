@@ -396,7 +396,7 @@ function New-CmCertificate {
             }
             catch {
                 Write-Error $_
-                continue
+                return
             }
         }
     }

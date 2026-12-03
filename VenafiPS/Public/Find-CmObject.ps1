@@ -244,7 +244,7 @@ function Find-CmObject {
                 }
                 else {
                     Write-Error ('Retrieval of class {0} failed with error {1}' -f $thisClass, $response.Error)
-                    Continue
+                    return
                 }
             }
         }

@@ -109,7 +109,7 @@ function Set-CmsApplication {
         if ( -not $thisApp ) {
             # process the next one in the pipeline if we don't have a valid ID this time
             Write-Error "Application $Application does not exist"
-            Continue
+            return
         }
 
         $params.UriLeaf = 'applications/{0}' -f $thisApp.applicationId
