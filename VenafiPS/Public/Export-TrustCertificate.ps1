@@ -5,7 +5,7 @@ function Export-TrustCertificate {
 
     .DESCRIPTION
     Export certificate data in PEM format.  You can retrieve the certificate, chain, and key.
-    You can also save the certificate and private key in PEM or PKCS12 format.
+    You can also save the certificate and private key in PEM, PKCS12, or JKS format.
 
     .PARAMETER ID
     Certificate ID, also known as uuid.  Use Find-TrustCertificate or Get-TrustCertificate to determine the ID.
@@ -14,7 +14,7 @@ function Export-TrustCertificate {
     .PARAMETER PrivateKeyPassword
     Password required to include the private key.
     You can either provide a String, SecureString, or PSCredential.
-    Requires PowerShell v7.0+.
+    The password must meet the password requirements of Certificate Manager, SaaS; if it doesn't, the reason is returned in the error property of the result.
 
     .PARAMETER IncludeChain
     Include the certificate chain with the exported or saved PEM certificate data.
@@ -28,7 +28,18 @@ function Export-TrustCertificate {
     .PARAMETER PKCS12
     Export the certificate and private key in PKCS12 format.  The default is PEM.
     This is the preferred approach if directly importing into CM or another VC tenant.
-    Requires PowerShell v7.1+.
+
+    .PARAMETER JKS
+    Export the certificate and private key in Java KeyStore (JKS) format.  The default is PEM.
+
+    .PARAMETER KeystorePassword
+    Password for the JKS keystore.
+    You can either provide a String, SecureString, or PSCredential.
+    If not provided, the value of -PrivateKeyPassword is used.
+
+    .PARAMETER CertificateLabel
+    Alias for the certificate entry in the JKS keystore.
+    If not provided, the certificate name is used.
 
     .PARAMETER UseLegacy
     Use legacy encryption algorithm when exporting in PKCS12 format.
@@ -68,6 +79,16 @@ function Export-TrustCertificate {
     Export certificate and private key in PKCS12 format
 
     .EXAMPLE
+    $certId | Export-TrustCertificate -PrivateKeyPassword 'myPassw0rd!' -JKS -OutPath '~/temp'
+
+    Export certificate and private key in JKS format, using the private key password for the keystore
+
+    .EXAMPLE
+    $certId | Export-TrustCertificate -PrivateKeyPassword 'myPassw0rd!' -JKS -KeystorePassword 'ksPassw0rd!' -CertificateLabel 'myapp'
+
+    Export certificate and private key in JKS format with a separate keystore password and entry alias
+
+    .EXAMPLE
     $cert | Export-TrustCertificate -OutPath '~/temp'
 
     Get certificate data and save to a file
@@ -77,8 +98,6 @@ function Export-TrustCertificate {
 
     Get certificate data with the certificate chain included.
 
-    .NOTES
-    PS v7.1+ is required.
     #>
 
     [CmdletBinding(DefaultParameterSetName = 'PEM', SupportsShouldProcess)]
@@ -93,12 +112,9 @@ function Export-TrustCertificate {
 
         [Parameter(ParameterSetName = 'PEM')]
         [Parameter(ParameterSetName = 'PKCS12', Mandatory)]
+        [Parameter(ParameterSetName = 'JKS', Mandatory)]
         [ValidateScript(
             {
-                if ($PSVersionTable.PSVersion -lt [version]'7.0') {
-                    throw 'Exporting private keys is only supported on PowerShell v7.0+'
-                }
-
                 if ( $_ -is [string] -or $_ -is [securestring] -or $_ -is [pscredential] ) {
                     $true
                 }
@@ -114,6 +130,7 @@ function Export-TrustCertificate {
 
         [Parameter(ParameterSetName = 'PEM')]
         [Parameter(ParameterSetName = 'PKCS12')]
+        [Parameter(ParameterSetName = 'JKS')]
         [ValidateNotNullOrEmpty()]
         [ValidateScript( {
                 if (Test-Path $_ -PathType Container) {
@@ -126,15 +143,27 @@ function Export-TrustCertificate {
         [String] $OutPath,
 
         [Parameter(ParameterSetName = 'PKCS12', Mandatory)]
+        [switch] $PKCS12,
+
+        [Parameter(ParameterSetName = 'JKS', Mandatory)]
+        [switch] $JKS,
+
+        [Parameter(ParameterSetName = 'JKS')]
         [ValidateScript(
             {
-                if ($PSVersionTable.PSVersion -lt [version]'7.1') {
-                    throw 'Exporting in PKCS#12 format is only supported on PowerShell v7.1+'
+                if ( $_ -is [string] -or $_ -is [securestring] -or $_ -is [pscredential] ) {
+                    $true
                 }
-                $true
+                else {
+                    throw 'Unsupported type.  Provide either a String, SecureString, or PSCredential.'
+                }
             }
         )]
-        [switch] $PKCS12,
+        [psobject] $KeystorePassword,
+
+        [Parameter(ParameterSetName = 'JKS')]
+        [ValidateNotNullOrEmpty()]
+        [string] $CertificateLabel,
 
         [Parameter(ParameterSetName = 'PKCS12')]
         [switch] $UseLegacy,
@@ -153,20 +182,27 @@ function Export-TrustCertificate {
     begin {
         $allCerts = [System.Collections.Generic.List[string]]::new()
         $pset = $PSCmdlet.ParameterSetName
+        $ksPassString = $null
 
         # set up the scriptblocks to be executed via invoke-venafiparallel
         if ( $PrivateKeyPassword ) {
 
             $pkPassString = $PrivateKeyPassword | ConvertTo-PlaintextString
 
+            if ( $pset -eq 'JKS' ) {
+                $ksPassString = if ( $KeystorePassword ) { $KeystorePassword | ConvertTo-PlaintextString } else { $pkPassString }
+            }
+
             $sb = {
 
                 $id = $PSItem
                 $pkPassString = $using:pkPassString
+                $ksPassString = $using:ksPassString
 
                 $params = @{
                     Method       = 'Post'
-                    Header       = @{ 'accept' = 'application/octet-stream' }
+                    # json first so a rejected request returns the reason, eg. the password requirements, instead of an empty 400
+                    Header       = @{ 'accept' = 'application/json, application/octet-stream' }
                     UriRoot      = 'outagedetection/v1'
                     UriLeaf      = 'certificates/{0}/keystore' -f $id
                     Body         = @{
@@ -201,7 +237,18 @@ function Export-TrustCertificate {
                 $privateKeyPasswordEnc = ConvertTo-DekEncryptedString -Text $pkPassString -PublicKey $dek.key -KeyAlgorithm $dek.keyAlgorithm -CompanyId $dek.companyId
                 $params.Body.encryptedPrivateKeyPassphrase = $privateKeyPasswordEnc
 
-                $innerResponse = Invoke-TrustRestMethod @params
+                if ( $using:pset -eq 'JKS' ) {
+                    $params.Body.encryptedKeystorePassphrase = ConvertTo-DekEncryptedString -Text $ksPassString -PublicKey $dek.key -KeyAlgorithm $dek.keyAlgorithm -CompanyId $dek.companyId
+                    $params.Body.certificateLabel = if ( $using:CertificateLabel ) { $using:CertificateLabel } else { $thisCert.certificateName }
+                }
+
+                try {
+                    $innerResponse = Invoke-TrustRestMethod @params
+                }
+                catch {
+                    $out.error = Get-TrustApiErrorMessage -ErrorRecord $_
+                    return $out
+                }
 
                 if ($innerResponse.StatusCode -notin 200, 201, 202) {
                     $out.error = $innerResponse.StatusDescription
@@ -213,14 +260,15 @@ function Export-TrustCertificate {
                     return $out
                 }
 
-                # pkcs12 is a byte array of a pfx file so its easy to handle
-                if ( $using:pset -eq 'PKCS12' ) {
+                # pkcs12 and jks are a byte array of the keystore file so its easy to handle
+                if ( $using:pset -in 'PKCS12', 'JKS' ) {
+                    $extension = if ( $using:pset -eq 'JKS' ) { 'jks' } else { 'pfx' }
                     if ( $using:OutPath ) {
                         $safeName = [IO.Path]::GetFileName($thisCert.certificateName)
                         if ([string]::IsNullOrEmpty($safeName) -or $safeName -ne $thisCert.certificateName) {
                             throw "Invalid certificate name: path traversal detected in '$($thisCert.certificateName)'"
                         }
-                        $dest = Join-Path -Path (Resolve-Path -Path $using:OutPath) -ChildPath ('{0}.pfx' -f $safeName)
+                        $dest = Join-Path -Path (Resolve-Path -Path $using:OutPath) -ChildPath ('{0}.{1}' -f $safeName, $extension)
                         [IO.File]::WriteAllBytes($dest, $innerResponse.Content)
                         $out | Add-Member @{'outPath' = $dest }
                     }
@@ -229,6 +277,9 @@ function Export-TrustCertificate {
                         $out | Add-Member @{ 'certificateData' = [System.Convert]::ToBase64String($innerResponse.Content) }
                         if ( $pkPassString ) {
                             $out | Add-Member @{ 'privateKeyPassword' = (New-Object System.Management.Automation.PSCredential('unused', ($pkPassString | ConvertTo-SecureString -AsPlainText -Force))) }
+                        }
+                        if ( $using:pset -eq 'JKS' ) {
+                            $out | Add-Member @{ 'keystorePassword' = (New-Object System.Management.Automation.PSCredential('unused', ($ksPassString | ConvertTo-SecureString -AsPlainText -Force))) }
                         }
                     }
                     return $out
@@ -241,6 +292,9 @@ function Export-TrustCertificate {
                 $unzipPath = Join-Path -Path (Split-Path -Path $zipFile -Parent) -ChildPath $id
 
                 try {
+                    # not loaded by default in Windows PowerShell
+                    Add-Type -AssemblyName System.IO.Compression.FileSystem
+
                     # always save the zip file then decide to copy to the final destination or return contents
                     [IO.File]::WriteAllBytes($zipFile, $innerResponse.Content)
 

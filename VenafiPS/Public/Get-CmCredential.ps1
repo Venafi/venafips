@@ -79,7 +79,7 @@ function Get-CmCredential {
         $response = Invoke-TrustRestMethod @params
 
         if ( -not $response ) {
-            continue
+            return
         }
 
         switch ($response.Classname) {

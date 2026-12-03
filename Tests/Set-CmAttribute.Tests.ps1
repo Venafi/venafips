@@ -438,4 +438,17 @@ Describe 'Set-CmAttribute' -Tags 'Unit' {
             }
         }
     }
+
+    Context 'WhatIf' {
+
+        It 'Should not skip the rest of the caller loop' {
+            $after = foreach ($i in 1..2) {
+                Set-CmAttribute -Path '\VED\Policy\test.company.com' -Attribute @{ 'Description' = 'x' } -TrustClient $fakeClient -WhatIf
+                "after set $i"
+            }
+
+            $after | Should -Be @('after set 1', 'after set 2')
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 0 -ModuleName $ModuleName
+        }
+    }
 }

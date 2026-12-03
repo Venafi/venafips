@@ -74,6 +74,12 @@ function Invoke-TrustCertificateAction {
 
     Renew only.
 
+    .PARAMETER Tag
+    One or more tags to assign to the renewed certificate, replacing the tags of the original certificate request.
+    If not provided, the renewed certificate keeps the tags from the original certificate request.
+    To renew without any tags, use `-AdditionalParameters @{'tags'=@()}`.
+    Renew only.
+
     .PARAMETER AdditionalParameters
     Additional items specific to the action being taken, if needed.
     See the api documentation for appropriate items, many are in the links in this help.
@@ -120,6 +126,12 @@ function Invoke-TrustCertificateAction {
     Find-TrustCertificate -Version CURRENT -Name 'mycert' | Invoke-TrustCertificateAction -Renew -Wait
 
     Renew a certificate and wait for it to finish, either success or failure, before returning.
+
+    .EXAMPLE
+    Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Renew -Tag 'tag1','tag2:value'
+
+    Renew a certificate and assign 1 or more tags to the new certificate.
+    Without -Tag, the tags from the original certificate request are kept.
     This can be helpful if an Issuer takes a bit to enroll the certificate.
 
     .EXAMPLE
@@ -233,6 +245,10 @@ function Invoke-TrustCertificateAction {
         [Parameter(ParameterSetName = 'Delete')]
         [ValidateRange(1, 10000)]
         [int] $BatchSize = 1000,
+
+        [Parameter(ParameterSetName = 'Renew')]
+        [ValidateNotNullOrEmpty()]
+        [String[]] $Tag,
 
         [Parameter(ParameterSetName = 'Renew')]
         [switch] $Wait,
@@ -479,6 +495,15 @@ function Invoke-TrustCertificateAction {
                             'uniformResourceIdentifiers' = $thisCert.subjectAlternativeNamesByType.uniformResourceIdentifier
                         }
                     }
+                }
+
+                # keep the tags from the original request unless new ones are provided
+                if ( $PSBoundParameters.ContainsKey('Tag') ) {
+                    $renewParams.tags = @($Tag)
+                }
+                elseif ( $thisCertRequest.tags ) {
+                    $renewParams.tags = @($thisCertRequest.tags)
+                    Write-Verbose "Keeping tags from the prior certificate request for renewal, $($renewParams.tags -join ',')"
                 }
 
                 if ( $AdditionalParameters ) {
