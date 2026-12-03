@@ -55,7 +55,7 @@ function Remove-CmTeam {
             }
             catch {
                 Write-Error "$ID is not a valid team id"
-                Continue
+                return
             }
         }
 

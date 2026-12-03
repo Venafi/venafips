@@ -108,7 +108,7 @@ function Remove-CmCertificateAssociation {
 
         if ( -not ($Path | Test-CmObject -ExistOnly) ) {
             Write-Error ("Certificate path {0} does not exist" -f $Path)
-            Continue
+            return
         }
 
         $params.Body = @{

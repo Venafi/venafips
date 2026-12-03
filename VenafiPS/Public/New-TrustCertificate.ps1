@@ -478,7 +478,7 @@ function New-TrustCertificate {
             }
             catch {
                 Write-Error $_
-                continue
+                return
             }
         }
     }

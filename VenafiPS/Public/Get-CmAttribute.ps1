@@ -313,7 +313,7 @@ function Get-CmAttribute {
                 if ( $response.Error ) {
                     if ( $response.Result -in 601, 112) {
                         Write-Error "'$attribute' is not a valid attribute for $($PSItem.Path).  Are you looking for a policy attribute?  If so, add -Class."
-                        continue
+                        return
                     }
                     elseif ( $response.Result -eq 102) {
                         # attribute is valid, but value not set
@@ -321,7 +321,7 @@ function Get-CmAttribute {
                     }
                     else {
                         Write-Error $response.Error
-                        continue
+                        return
                     }
                 }
 

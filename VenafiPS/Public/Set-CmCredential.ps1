@@ -245,13 +245,13 @@ function Set-CmCredential {
             }
             Default {
                 Write-Error "$Path : credential type '$thisType' is not supported yet.  Submit an enhancement request."
-                continue
+                return
             }
         }
 
         if ( $PSCmdlet.ParameterSetName -notlike ('{0}*' -f $params.Body.FriendlyName) ) {
             Write-Error "$Path : the credential type for this object, $thisType, does not match the parameters provided"
-            continue
+            return
         }
 
         # certificate link path workaround

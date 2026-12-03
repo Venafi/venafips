@@ -249,7 +249,7 @@ function Set-CmAttribute {
     process {
 
         if ( -not $PSCmdlet.ShouldProcess($Path) ) {
-            continue
+            return
         }
 
         # built-in fields and custom fields have different APIs and payloads

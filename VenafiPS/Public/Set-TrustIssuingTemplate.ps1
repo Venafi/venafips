@@ -104,7 +104,7 @@ function Set-TrustIssuingTemplate {
         if ( -not $thisTemplate ) {
             # process the next one in the pipeline if we don't have a valid ID this time
             Write-Error "Issuing Template $IssuingTemplate does not exist"
-            Continue
+            return
         }
 
         $params = @{
