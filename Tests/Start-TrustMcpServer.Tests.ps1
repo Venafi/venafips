@@ -712,6 +712,27 @@ Describe 'Invoke-TrustMcpRequest' -Tags 'Unit' {
             Should -Invoke -CommandName 'Find-CmCertificate' -ModuleName $ModuleName -Times 1 -ParameterFilter { $OptionalField -contains 'Issuer' -and $Recursive -and $Path -eq '\VED\Policy' }
         }
 
+        It 'Should group keys by algorithm name and count post-quantum keys' {
+            Mock -CommandName 'Find-CmCertificate' -ModuleName $ModuleName -MockWith {
+                if ( $CountOnly ) { return 4 }
+                # v25.1+ returns the algorithm id, Find-CmCertificate adds its name; post-quantum keys have no legacy algorithm or size
+                $c = { param($alg, $legacyAlg, $size) [pscustomobject]@{ Name = 'x'; TypeName = 'X509 Server Certificate'; ParentPath = '\VED\Policy\a'; X509 = [pscustomobject]@{ ValidTo = (Get-Date).AddDays(30); Issuer = 'CN=CA'; Algorithm = $alg; KeyAlgorithm = $legacyAlg; KeySize = $size } } }
+                & $c 'ML-DSA65' $null 0
+                & $c 'ML-DSA65' $null 0
+                & $c 'Composite ML-DSA65 / ECP256' $null 0
+                & $c 'RSA 2048' 'RSA' 2048
+            }
+
+            $r = Invoke-TestRequest '{"jsonrpc":"2.0","id":57,"method":"tools/call","params":{"name":"certificate_inventory_summary"}}'
+            $r.result.isError | Should -BeFalse
+            $out = $r.result.content[0].text | ConvertFrom-Json
+            $out.byKey[0].value | Should -Be 'ML-DSA65'
+            $out.byKey[0].count | Should -Be 2
+            $out.byKey.value | Should -Contain 'Composite ML-DSA65 / ECP256'
+            $out.byKey.value | Should -Not -Contain ' 0'
+            $out.posture.postQuantumKey | Should -Be 3
+        }
+
         Context 'get_certificate_chain' {
 
             BeforeAll {

@@ -326,7 +326,10 @@ function Get-TrustData {
             }
 
             'Algorithm' {
-                if ( -not $script:cmAlgorithm ) {
+                # algorithms differ by server version, so reload when connected to a different server
+                $thisServer = (Get-TrustClient).Server
+                if ( -not $script:cmAlgorithm -or $script:cmAlgorithmServer -ne $thisServer ) {
+                    $script:cmAlgorithmServer = $thisServer
                     $script:cmAlgorithm = Invoke-TrustRestMethod -UriLeaf 'algorithmselector/getglobalalgorithms' -Method Post -Body @{} |
                         Select-Object -ExpandProperty Selectors |
                         Select-Object -Property @{'n' = 'AlgorithmId'; 'e' = { $_.PkixParameterSetOid } }, @{'n' = 'Name'; 'e' = { $_.Algorithm } }, * -ExcludeProperty PkixParameterSetOid, Algorithm

@@ -473,7 +473,8 @@ function Get-TrustMcpTool {
                     )
                     byFolder        = & $group $certs { $_.ParentPath }
                     byIssuer        = & $group ($certs | Where-Object { $_.X509.Issuer }) { $_.X509.Issuer }
-                    byKey           = & $group ($certs | Where-Object { $_.X509.KeyAlgorithm }) { '{0} {1}' -f $_.X509.KeyAlgorithm, $_.X509.KeySize }
+                    # v25.1+ names the algorithm, eg. RSA 2048 or ML-DSA65; earlier versions have only the algorithm and size, and post-quantum keys have no size
+                    byKey           = & $group ($certs | Where-Object { $_.X509.Algorithm -or $_.X509.KeyAlgorithm }) { if ( $_.X509.Algorithm ) { $_.X509.Algorithm } else { '{0} {1}' -f $_.X509.KeyAlgorithm, $_.X509.KeySize } }
                     byClass         = & $group $certs { $_.TypeName }
                     byManagementType = $managementType
                     # how long certificates which are valid now were issued for, buckets at the SC-081 limits
@@ -500,7 +501,9 @@ function Get-TrustMcpTool {
                         wildcard         = Find-CmCertificate @base -IsWildcard -CountOnly
                         selfSigned       = Find-CmCertificate @base -IsSelfSigned -CountOnly
                         noSans           = @($certs | Where-Object { $_.X509.ValidTo -and -not ($_.X509.SANS.PSObject.Properties.Value | Where-Object { $_ }) }).Count
-                        note             = 'RSA and ECC keys, see byKey, are both vulnerable to a large quantum computer; plan migration to post-quantum algorithms with your CAs.'
+                        # ML-DSA and SLH-DSA, including composite ML-DSA keys; v25.1+ only
+                        postQuantumKey   = @($certs | Where-Object { $_.X509.Algorithm -match 'ML-DSA|SLH-DSA' }).Count
+                        note             = 'RSA and ECC keys, see byKey, are both vulnerable to a large quantum computer; plan migration to post-quantum algorithms, eg. ML-DSA, with your CAs.  postQuantumKey counts ML-DSA and SLH-DSA keys, including composite keys, and is only reported by v25.1 and later.'
                     }
                 }
             }

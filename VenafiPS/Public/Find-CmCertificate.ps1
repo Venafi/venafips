@@ -148,7 +148,10 @@ function Find-CmCertificate {
     Find certificates with a validation state of Blank, Success, or Failure.
 
     .PARAMETER Algorithm
-    Name or OID for the PKIX algorithm, first introduced in v25.1.
+    Find certificates with one or more key algorithms, eg. 'RSA 2048', 'ECDSA P-256', 'ML-DSA65', or 'Composite ML-DSA65 / ECP256'.
+    Use tab completion to see the algorithms the server supports.
+    Names match regardless of case, spaces, and punctuation, so ml-dsa-65 matches ML-DSA65.
+    Requires v25.1 or later.
 
     .PARAMETER OptionalField
     Include additional certificate details in the output, in an X509 property.
@@ -182,6 +185,16 @@ function Find-CmCertificate {
     Find-CmCertificate -OptionalField Issuer | Where-Object { $_.X509.Issuer -like '*Issuing CA*' }
 
     Find certificates with additional X509 details, eg. to filter on part of the issuer
+
+    .EXAMPLE
+    Find-CmCertificate -Algorithm 'ML-DSA44', 'ML-DSA65', 'ML-DSA87'
+
+    Find certificates with an ML-DSA post-quantum key
+
+    .EXAMPLE
+    Find-CmCertificate -OptionalField KeyAlgorithm | Group-Object { $_.X509.Algorithm }
+
+    Count certificates by key algorithm, eg. RSA 2048 or ML-DSA65
 
     .EXAMPLE
     Find-CmCertificate -ExpireBefore '2018-01-01'
@@ -407,7 +420,7 @@ function Find-CmCertificate {
         [String[]] $ValidationState,
 
         [Parameter()]
-        [string] $Algorithm,
+        [string[]] $Algorithm,
 
         [Parameter()]
         [ValidateSet('Issuer', 'Subject', 'KeyAlgorithm', 'KeySize')]
@@ -422,6 +435,9 @@ function Find-CmCertificate {
     )
 
     begin {
+
+        # algorithm id to name, filled on first use
+        $algorithmName = @{}
 
         $params = @{
 
@@ -592,7 +608,7 @@ function Find-CmCertificate {
             }
 
             'Algorithm' {
-                $params.Body.Add('PkixParameterSet', $Algorithm)
+                $params.Body.Add('PkixParameterSet', (($Algorithm | Resolve-CmAlgorithm) -join ','))
             }
 
             'OptionalField' {
@@ -607,6 +623,18 @@ function Find-CmCertificate {
             param($Cert)
             $out = [CmObject]::new($Cert.DN, $Cert.Guid, $Cert.SchemaClass)
             if ( $OptionalField ) {
+                # v25.1+ identifies the key algorithm by id only; add its name, eg. ML-DSA65
+                if ( $Cert.X509.PkixParameterSet ) {
+                    if ( $algorithmName.Count -eq 0 ) {
+                        try {
+                            Get-CmData -Type Algorithm | ForEach-Object { $algorithmName[$_.AlgorithmId] = $_.Name }
+                        }
+                        catch {
+                            Write-Verbose ('Unable to get algorithm names: {0}' -f $_.Exception.Message)
+                        }
+                    }
+                    $Cert.X509 | Add-Member -NotePropertyName 'Algorithm' -NotePropertyValue $algorithmName[$Cert.X509.PkixParameterSet] -Force
+                }
                 $out | Add-Member -NotePropertyName 'X509' -NotePropertyValue $Cert.X509
             }
             $out

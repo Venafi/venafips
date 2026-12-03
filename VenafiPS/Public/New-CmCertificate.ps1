@@ -20,6 +20,15 @@ function New-CmCertificate {
     The PKCS#10 Certificate Signing Request (CSR).
     If this value is provided, any Subject DN fields and the KeyBitSize in the request are ignored.
 
+    .PARAMETER Algorithm
+    Key algorithm for the new certificate, eg. 'RSA 2048', 'ECDSA P-256', 'Ed25519', the post-quantum 'ML-DSA65', or the composite 'Composite ML-DSA65 / ECP256'.
+    Use tab completion to see the algorithms the server supports.
+    Names match regardless of case, spaces, and punctuation, so ml-dsa-65 matches ML-DSA65.
+    The policy for Path must allow the algorithm, otherwise an error lists the algorithms it allows.  The CA must also support it.
+    If not provided, the policy default is used.
+    Cannot be used with -Csr, the key algorithm comes from the CSR.
+    Requires v25.1 or later.
+
     .PARAMETER CertificateType
     Type of certificate to be created.  The default is X.509 Server Certificate.
 
@@ -95,6 +104,10 @@ function New-CmCertificate {
     Create certificate by name with specific CA template
 
     .EXAMPLE
+    New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -Algorithm 'ML-DSA65'
+    Create certificate with a post-quantum ML-DSA key
+
+    .EXAMPLE
     New-CmCertificate -Path '\ved\policy\folder' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -Csr '-----BEGIN CERTIFICATE REQUEST-----\nMIIDJDCCAgwCAQAw...-----END CERTIFICATE REQUEST-----'
     Create certificate using a CSR
 
@@ -160,6 +173,10 @@ function New-CmCertificate {
 
         [Parameter()]
         [string] $Csr,
+
+        [Parameter()]
+        [ValidateNotNullOrEmpty()]
+        [string] $Algorithm,
 
         [Parameter()]
         [String] $CertificateType,
@@ -302,6 +319,27 @@ function New-CmCertificate {
 
         if ( $Csr ) {
             $params.Body.Add('PKCS10', ($Csr -replace "`n|`r"))
+        }
+
+        if ( $PSBoundParameters.ContainsKey('Algorithm') ) {
+            if ( $Csr ) {
+                throw [System.ArgumentException]::new('-Algorithm cannot be used with -Csr, the key algorithm comes from the CSR', 'Algorithm')
+            }
+
+            $thisClient = if ( $TrustClient ) { $TrustClient } else { Get-TrustClient }
+            if ( $thisClient.PlatformData.Version -and $thisClient.PlatformData.Version -lt [version]'25.1' ) {
+                throw [System.NotSupportedException]::new(('-Algorithm requires v25.1 or later; this server is v{0}' -f $thisClient.PlatformData.Version))
+            }
+
+            $algorithmId = Resolve-CmAlgorithm -Algorithm $Algorithm
+
+            # the server issues the policy default instead of an algorithm the policy doesn't allow, without an error, so check first
+            $allowed = @(Get-CmAllowedAlgorithm -Path $Path -CertificateType $CertificateType -TrustClient $thisClient)
+            if ( $allowed -and $allowed.AlgorithmId -notcontains $algorithmId ) {
+                throw [System.ArgumentException]::new(("Algorithm '{0}' is not allowed by policy for {1} at {2}.  Allowed algorithms are {3}." -f $Algorithm, $allowed[0].SchemaClass, $Path, (($allowed.Name | ForEach-Object { "'$_'" }) -join ', ')), 'Algorithm')
+            }
+
+            $params.Body.Add('PkixParameterSet', $algorithmId)
         }
 
         if ( $PSBoundParameters.ContainsKey('CertificateAuthorityPath') ) {
