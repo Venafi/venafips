@@ -90,7 +90,7 @@ FunctionsToExport = 'Add-CmsTeamMember', 'Add-CmsTeamOwner', 'Add-CmAdaptableHas
                'Invoke-TrustCertificateAction', 'Invoke-TrustWorkflow',
                'Invoke-CmCertificateAction', 'Invoke-TrustRestMethod',
                'Move-CmObject', 'New-CmsApplication', 'New-TrustCertificate',
-               'New-TrustConnector', 'New-TrustMachine',
+               'New-TrustCsr', 'New-TrustConnector', 'New-TrustMachine',
                'New-TrustMachineCommonKeystore', 'New-TrustMachineMicrosoft',
                'New-CmsTeam', 'New-TrustWebhook', 'New-CmCapiApplication',
                'New-CmCertificate', 'New-CmCustomField', 'New-CmDevice',
