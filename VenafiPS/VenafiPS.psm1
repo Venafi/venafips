@@ -217,10 +217,34 @@ if (-not $args[0]) {
 
         switch ($parameterName) {
             'Algorithm' {
-                Get-CmData -Type Algorithm | Where-Object Name -like ('{0}*' -f $wordToComplete.Trim("'")) | ForEach-Object {
-                    $alg = "'{0}'" -f $_.Name
-                    [System.Management.Automation.CompletionResult]::new($alg, $alg, 'ParameterValue', $_.Description)
+                # creating a certificate in a folder, offer only what its policy allows; otherwise everything the server supports
+                $algorithms = $null
+                if ( $commandName -eq 'New-CmCertificate' -and $fakeBoundParameters.Path ) {
+                    try {
+                        $algorithms = Get-CmAllowedAlgorithm -Path $fakeBoundParameters.Path.Trim("'", '"') -CertificateType $fakeBoundParameters.CertificateType -ErrorAction Stop
+                    }
+                    catch {
+                        # eg. the folder doesn't exist yet
+                    }
                 }
+                if ( -not $algorithms ) {
+                    $algorithms = Get-CmData -Type Algorithm
+                }
+
+                # match anywhere in the name, ignoring case, spaces, and punctuation, so dsa65 finds ML-DSA65 and the composites.
+                # names starting with what was typed come first, then the shortest, so dsa65 offers ML-DSA65 before the composites.
+                # with nothing typed, keep the server's order.
+                $key = $wordToComplete.Trim("'", '"') -replace '[^a-zA-Z0-9]'
+                $i = 0
+                $algorithms | ForEach-Object { [pscustomobject]@{ Alg = $_; Normalized = $_.Name -replace '[^a-zA-Z0-9]'; Order = $i++ } } |
+                    Where-Object Normalized -like ('*{0}*' -f $key) |
+                    Sort-Object -Property @{ e = { $_.Normalized -like ('{0}*' -f $key) }; Descending = $true }, @{ e = { if ( $key ) { $_.Normalized.Length } else { 0 } } }, Order |
+                    ForEach-Object {
+                        $name = $_.Alg.Name
+                        # quote only when needed, eg. 'RSA 2048', not ML-DSA65
+                        $completion = if ( $name -match '[\s/]' ) { "'{0}'" -f $name } else { $name }
+                        [System.Management.Automation.CompletionResult]::new($completion, $name, 'ParameterValue', $_.Alg.Description)
+                    }
             }
         }
     }
