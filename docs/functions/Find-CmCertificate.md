@@ -18,7 +18,7 @@ Find-CmCertificate [[-Path] <String>] [[-Guid] <Guid>] [-Recursive] [[-Country] 
  [[-CreatedBefore] <DateTime>] [[-CertificateType] <String[]>] [[-ManagementType] <CmManagementType[]>]
  [-PendingWorkflow] [[-Stage] <CmCertificateStage[]>] [[-StageGreaterThan] <CmCertificateStage>]
  [[-StageLessThan] <CmCertificateStage>] [-ValidationEnabled] [[-ValidationState] <String[]>]
- [[-Algorithm] <String>] [[-OptionalField] <String[]>] [-CountOnly] [[-TrustClient] <TrustClient>]
+ [[-Algorithm] <String[]>] [[-OptionalField] <String[]>] [-CountOnly] [[-TrustClient] <TrustClient>]
  [-ProgressAction <ActionPreference>] [-IncludeTotalCount] [-Skip <UInt64>] [-First <UInt64>]
  [<CommonParameters>]
 ```
@@ -54,61 +54,76 @@ to filter on part of the issuer
 
 ### EXAMPLE 4
 ```
+Find-CmCertificate -Algorithm 'ML-DSA44', 'ML-DSA65', 'ML-DSA87'
+```
+
+Find certificates with an ML-DSA post-quantum key
+
+### EXAMPLE 5
+```
+Find-CmCertificate -OptionalField KeyAlgorithm | Group-Object { $_.X509.Algorithm }
+```
+
+Count certificates by key algorithm, eg.
+RSA 2048 or ML-DSA65
+
+### EXAMPLE 6
+```
 Find-CmCertificate -ExpireBefore '2018-01-01'
 ```
 
 Find certificates expiring before a certain date
 
-### EXAMPLE 5
+### EXAMPLE 7
 ```
 Find-CmCertificate -ExpireBefore "2018-01-01" -First 5
 ```
 
 Find 5 certificates expiring before a certain date
 
-### EXAMPLE 6
+### EXAMPLE 8
 ```
 Find-CmCertificate -ExpireBefore "2018-01-01" -First 5 -Skip 2
 ```
 
 Find 5 certificates expiring before a certain date, starting at the 3rd certificate found.
 
-### EXAMPLE 7
+### EXAMPLE 9
 ```
 Find-CmCertificate -Path '\VED\Policy\My Policy'
 ```
 
 Find certificates in a specific path
 
-### EXAMPLE 8
+### EXAMPLE 10
 ```
 Find-CmCertificate -Issuer 'CN=Example Root CA, O=Venafi,Inc., L=Salt Lake City, S=Utah, C=US'
 ```
 
 Find certificates by issuer
 
-### EXAMPLE 9
+### EXAMPLE 11
 ```
 Find-CmCertificate -Path '\VED\Policy\My Policy' -Recursive
 ```
 
 Find certificates in a specific path and all subfolders
 
-### EXAMPLE 10
+### EXAMPLE 12
 ```
 Find-CmCertificate | Get-CmCertificate
 ```
 
 Get detailed certificate info
 
-### EXAMPLE 11
+### EXAMPLE 13
 ```
 Find-CmCertificate -ExpireBefore "2019-09-01" | Invoke-CmCertificateAction -Renew
 ```
 
 Renew all certificates expiring before a certain date
 
-### EXAMPLE 12
+### EXAMPLE 14
 ```
 Find-CmCertificate -First 500
 ```
@@ -805,10 +820,14 @@ Accept wildcard characters: False
 ```
 
 ### -Algorithm
-Name or OID for the PKIX algorithm, first introduced in v25.1.
+Find certificates with one or more key algorithms, eg.
+'RSA 2048', 'ECDSA P-256', 'ML-DSA65', or 'Composite ML-DSA65 / ECP256'.
+Use tab completion to see the algorithms the server supports.
+Names match regardless of case, spaces, and punctuation, so ml-dsa-65 matches ML-DSA65.
+Requires v25.1 or later.
 
 ```yaml
-Type: String
+Type: String[]
 Parameter Sets: (All)
 Aliases:
 

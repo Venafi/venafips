@@ -7,7 +7,7 @@ Enrolls or provisions a new certificate
 
 ### ByName (Default)
 ```
-New-CmCertificate -Path <String> -Name <String> [-CommonName <String>] [-Csr <String>]
+New-CmCertificate -Path <String> -Name <String> [-CommonName <String>] [-Csr <String>] [-Algorithm <String>]
  [-CertificateType <String>] [-CertificateAuthorityPath <String>] [-CertificateAuthorityAttribute <Hashtable>]
  [-ManagementType <CmManagementType>] [-SubjectAltName <Hashtable[]>] [-CustomField <Hashtable>] [-NoWorkToDo]
  [-Device <Hashtable[]>] [-TimeoutSec <Int32>] [-PassThru] [-TrustClient <TrustClient>]
@@ -16,7 +16,7 @@ New-CmCertificate -Path <String> -Name <String> [-CommonName <String>] [-Csr <St
 
 ### ByNameWithDevice
 ```
-New-CmCertificate -Path <String> -Name <String> [-CommonName <String>] [-Csr <String>]
+New-CmCertificate -Path <String> -Name <String> [-CommonName <String>] [-Csr <String>] [-Algorithm <String>]
  [-CertificateType <String>] [-CertificateAuthorityPath <String>] [-CertificateAuthorityAttribute <Hashtable>]
  [-ManagementType <CmManagementType>] [-SubjectAltName <Hashtable[]>] [-CustomField <Hashtable>] [-NoWorkToDo]
  -Device <Hashtable[]> [-Application <Hashtable[]>] [-TimeoutSec <Int32>] [-PassThru]
@@ -42,35 +42,41 @@ Create certificate by name with specific CA template
 
 ### EXAMPLE 3
 ```
+New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -Algorithm 'ML-DSA65'
+Create certificate with a post-quantum ML-DSA key
+```
+
+### EXAMPLE 4
+```
 New-CmCertificate -Path '\ved\policy\folder' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -Csr '-----BEGIN CERTIFICATE REQUEST-----\nMIIDJDCCAgwCAQAw...-----END CERTIFICATE REQUEST-----'
 Create certificate using a CSR
 ```
 
-### EXAMPLE 4
+### EXAMPLE 5
 ```
 New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -CustomField @{''=''}
 Create certificate and update custom fields
 ```
 
-### EXAMPLE 5
+### EXAMPLE 6
 ```
 New-CmCertificate -Path '\ved\policy\folder' -CommonName 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -PassThru
 Create certificate using common name.  Return the created object.
 ```
 
-### EXAMPLE 6
+### EXAMPLE 7
 ```
 New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -SubjectAltName @{'Email'='me@x.com'},@{'IPAddress'='1.2.3.4'}
 Create certificate including subject alternate names
 ```
 
-### EXAMPLE 7
+### EXAMPLE 8
 ```
 New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -Device @{'PolicyDN'=$DevicePath; 'ObjectName'='MyDevice'; 'Host'='1.2.3.4'} -Application @{'DeviceName'='MyDevice'; 'ObjectName'='BasicApp'; 'DriverName'='appbasic'}
 Create a new certificate with associated device and app objects
 ```
 
-### EXAMPLE 8
+### EXAMPLE 9
 ```
 New-CmCertificate -Path '\ved\policy\certs' -Name 'www.barron.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -TimeoutSec 30 -PassThru | Export-CmCertificate -PKCS12 -PrivateKeyPassword 'mySecretPassword!'
 ```
@@ -129,6 +135,29 @@ Accept wildcard characters: False
 ### -Csr
 The PKCS#10 Certificate Signing Request (CSR).
 If this value is provided, any Subject DN fields and the KeyBitSize in the request are ignored.
+
+```yaml
+Type: String
+Parameter Sets: (All)
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Algorithm
+Key algorithm for the new certificate, eg.
+'RSA 2048', 'ECDSA P-256', 'Ed25519', the post-quantum 'ML-DSA65', or the composite 'Composite ML-DSA65 / ECP256'.
+Use tab completion to see the algorithms the server supports.
+Names match regardless of case, spaces, and punctuation, so ml-dsa-65 matches ML-DSA65.
+The policy for Path must allow the algorithm, otherwise an error lists the algorithms it allows. 
+The CA must also support it.
+If not provided, the policy default is used.
+Cannot be used with -Csr, the key algorithm comes from the CSR.
+Requires v25.1 or later.
 
 ```yaml
 Type: String

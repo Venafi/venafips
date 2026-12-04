@@ -28,8 +28,8 @@ Invoke-TrustCertificateAction -ID <Guid> [-Recover] [-Application <String>] [-Ba
 ### Renew
 ```
 Invoke-TrustCertificateAction -ID <Guid> [-Renew] [-Provision] [-Application <String>]
- [-IssuingTemplate <String>] [-Wait] [-Force] [-AdditionalParameters <Hashtable>] [-TrustClient <TrustClient>]
- [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-IssuingTemplate <String>] [-Tag <String[]>] [-Wait] [-Force] [-AdditionalParameters <Hashtable>]
+ [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Validate
@@ -84,9 +84,17 @@ Find-TrustCertificate -Version CURRENT -Name 'mycert' | Invoke-TrustCertificateA
 ```
 
 Renew a certificate and wait for it to finish, either success or failure, before returning.
-This can be helpful if an Issuer takes a bit to enroll the certificate.
 
 ### EXAMPLE 5
+```
+Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Renew -Tag 'tag1','tag2:value'
+```
+
+Renew a certificate and assign 1 or more tags to the new certificate.
+Without -Tag, the tags from the original certificate request are kept.
+This can be helpful if an Issuer takes a bit to enroll the certificate.
+
+### EXAMPLE 6
 ```
 Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Renew -Force
 ```
@@ -94,7 +102,7 @@ Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Renew 
 Renewals can only support 1 CN assigned to a certificate. 
 To force this function to renew and automatically select the first CN, use -Force.
 
-### EXAMPLE 6
+### EXAMPLE 7
 ```
 Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete
 ```
@@ -102,7 +110,7 @@ Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete
 Delete a certificate. 
 As only retired certificates can be deleted, it will be retired first.
 
-### EXAMPLE 7
+### EXAMPLE 8
 ```
 Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete -Confirm:$false
 ```
@@ -110,21 +118,21 @@ Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete
 Perform an action bypassing the confirmation prompt. 
 Only applicable to Delete.
 
-### EXAMPLE 8
+### EXAMPLE 9
 ```
 Find-TrustCertificate -Status RETIRED | Invoke-TrustCertificateAction -Delete -BatchSize 100
 ```
 
 Search for all retired certificates and delete them using a non default batch size of 100
 
-### EXAMPLE 9
+### EXAMPLE 10
 ```
 Find-TrustCertificate -Version CURRENT -Name 'mycert' | Invoke-TrustCertificateAction -CloudKeystore
 ```
 
 Provision the certificate to a cloud keystore
 
-### EXAMPLE 10
+### EXAMPLE 11
 ```
 Invoke-TrustCertificateAction -Provision -MachineIdentity '3f4d8db9-6f83-4c9b-9a53-6f8e2a9d6d2b'
 ```
@@ -393,6 +401,24 @@ Aliases:
 Required: False
 Position: Named
 Default value: 1000
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Tag
+One or more tags to assign to the renewed certificate, replacing the tags of the original certificate request.
+If not provided, the renewed certificate keeps the tags from the original certificate request.
+To renew without any tags, use \`-AdditionalParameters @{'tags'=@()}\`.
+Renew only.
+
+```yaml
+Type: String[]
+Parameter Sets: Renew
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
 Accept pipeline input: False
 Accept wildcard characters: False
 ```

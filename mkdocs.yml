@@ -194,6 +194,7 @@ nav:
       - New-TrustCloudKeystore: functions/New-TrustCloudKeystore.md
       - New-TrustCloudProvider: functions/New-TrustCloudProvider.md
       - New-TrustConnector: functions/New-TrustConnector.md
+      - New-TrustCsr: functions/New-TrustCsr.md
       - New-TrustMachine: functions/New-TrustMachine.md
       - New-TrustMachineCommonKeystore: functions/New-TrustMachineCommonKeystore.md
       - New-TrustMachineMicrosoft: functions/New-TrustMachineMicrosoft.md
