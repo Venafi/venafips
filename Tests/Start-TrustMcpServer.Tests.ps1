@@ -1199,8 +1199,8 @@ Describe 'Invoke-TrustMcpRequest' -Tags 'Unit' {
             Should -Invoke -CommandName 'Get-TrustAcmeServer' -ModuleName $ModuleName -Times 1 -ParameterFilter { $AcmeServer -eq 'GM ACME' -and -not $All }
         }
 
-        It 'Should list issuing templates, optionally for one CA' {
-            Mock -CommandName 'Get-TrustIssuingTemplate' -ModuleName $ModuleName -MockWith {
+        It 'Should list request policies, optionally for one CA' {
+            Mock -CommandName 'Get-TrustRequestPolicy' -ModuleName $ModuleName -MockWith {
                 [pscustomobject]@{ issuingTemplateId = 't1'; name = 'Default'; companyId = 'co'; certificateAuthority = 'BUILTIN'; keyTypes = @(@{ keyType = 'RSA'; keyLengths = @(2048) }) }
             }
 
@@ -1208,10 +1208,10 @@ Describe 'Invoke-TrustMcpRequest' -Tags 'Unit' {
             $r.result.isError | Should -BeFalse
             $out = $r.result.content[0].text | ConvertFrom-Json
             $out.issuingTemplates[0].name | Should -Be 'Default'
-            Should -Invoke -CommandName 'Get-TrustIssuingTemplate' -ModuleName $ModuleName -Times 1 -ParameterFilter { $All -and $CertificateAuthority -eq 'ca1' }
+            Should -Invoke -CommandName 'Get-TrustRequestPolicy' -ModuleName $ModuleName -Times 1 -ParameterFilter { $All -and $CertificateAuthority -eq 'ca1' }
 
             $null = Invoke-TestRequest '{"jsonrpc":"2.0","id":55,"method":"tools/call","params":{"name":"list_issuing_templates","arguments":{"issuing_template":"Default"}}}' -Platform CMS
-            Should -Invoke -CommandName 'Get-TrustIssuingTemplate' -ModuleName $ModuleName -Times 1 -ParameterFilter { $IssuingTemplate -eq 'Default' }
+            Should -Invoke -CommandName 'Get-TrustRequestPolicy' -ModuleName $ModuleName -Times 1 -ParameterFilter { $RequestPolicy -eq 'Default' }
         }
 
         It 'Should bucket SaaS expiry summary' {

@@ -15,8 +15,8 @@ function Find-TrustCertificateRequest {
     .PARAMETER User
     One or more owner user id or usernames
 
-    .PARAMETER IssuingTemplate
-    One or more issuing template id or names
+    .PARAMETER RequestPolicy
+    One or more request policy id or names
 
     .PARAMETER CreateDateFrom
     Filter certificate requests from this date/time and forward
@@ -75,7 +75,8 @@ function Find-TrustCertificateRequest {
         [string[]] $User,
 
         [Parameter(ParameterSetName = 'SimpleFilter')]
-        [string[]] $IssuingTemplate,
+        [Alias('IssuingTemplate')]
+        [string[]] $RequestPolicy,
 
         [Parameter(ParameterSetName = 'SimpleFilter')]
         [int] $KeyLength,
@@ -127,7 +128,7 @@ function Find-TrustCertificateRequest {
             'KeyLength' { $null = $newFilter.Add(@('keyLength', 'EQ', $KeyLength.ToString())) }
             'Application' { $null = $newFilter.Add(@('applicationId', 'IN', @(($Application | Get-TrustData -Type Application)))) }
             'User' { $null = $newFilter.Add(@('certificateOwnerUserId', 'MATCH', @(($User | Get-TrustData -Type User)))) }
-            'IssuingTemplate' { $null = $newFilter.Add(@('certificateIssuingTemplateId', 'MATCH', @(($IssuingTemplate | Get-TrustData -Type IssuingTemplate)))) }
+            'RequestPolicy' { $null = $newFilter.Add(@('certificateIssuingTemplateId', 'MATCH', @(($RequestPolicy | Get-TrustData -Type RequestPolicy)))) }
             'CreateDateFrom' { $null = $newFilter.Add(@('creationDate', 'GTE', $CreateDateFrom)) }
         }
 

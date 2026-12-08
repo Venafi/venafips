@@ -82,7 +82,7 @@ function New-TrustCsr {
 
     .EXAMPLE
     $csr = New-TrustCsr -CommonName 'app.mycert.com' -KeyCurve P256 -PrivateKeyPassword 'myPassw0rd!'
-    New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -Csr $csr.Csr
+    New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -Csr $csr.Csr
 
     Create an EC key encrypted with a password and request a certificate with the CSR
 

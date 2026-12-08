@@ -1,16 +1,16 @@
-function Get-TrustIssuingTemplate {
+function Get-TrustRequestPolicy {
     <#
     .SYNOPSIS
-    Get issuing template info
+    Get request policy info
 
     .DESCRIPTION
-    Get 1 or more issuing template details
+    Get 1 or more request policy details
 
-    .PARAMETER IssuingTemplate
-    Issuing template ID or name
+    .PARAMETER RequestPolicy
+    Request policy ID or name
 
     .PARAMETER All
-    Get all issuing templates
+    Get all request policies
 
     .PARAMETER CertificateAuthority
     Limit templates to those using a specific certificate authority.  Specify by name or ID.
@@ -23,7 +23,7 @@ function Get-TrustIssuingTemplate {
     ID
 
     .EXAMPLE
-    Get-TrustIssuingTemplate -IssuingTemplate 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
+    Get-TrustRequestPolicy -RequestPolicy 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
 
     issuingTemplateId                   : 0a19eaf2-b22b-11ea-a1eb-a37c69eabd4e
     companyId                           : 09b24f81-b22b-11ea-91f3-ebd6dea5452f
@@ -59,30 +59,30 @@ function Get-TrustIssuingTemplate {
     Get a single object by ID
 
     .EXAMPLE
-    Get-TrustIssuingTemplate -IssuingTemplate 'MyTemplate'
+    Get-TrustRequestPolicy -RequestPolicy 'MyPolicy'
 
     Get a single object by name.  The name is case sensitive.
 
     .EXAMPLE
-    Get-TrustIssuingTemplate -All
+    Get-TrustRequestPolicy -All
 
-    Get all issuing templates
+    Get all request policies
 
     .EXAMPLE
-    Get-TrustIssuingTemplate -All -CA 'MyCA'
+    Get-TrustRequestPolicy -All -CA 'MyCA'
 
-    Get all issuing templates with a specific certificate authority
+    Get all request policies with a specific certificate authority
 
     #>
 
     [CmdletBinding(DefaultParameterSetName = 'ID')]
-    [Alias('Get-VcIssuingTemplate')]
+    [Alias('Get-TrustIssuingTemplate', 'Get-VcIssuingTemplate')]
 
     param (
 
         [Parameter(Mandatory, ParameterSetName = 'ID', ValueFromPipelineByPropertyName, Position = 0)]
-        [Alias('issuingTemplateId')]
-        [string] $IssuingTemplate,
+        [Alias('IssuingTemplate', 'issuingTemplateId')]
+        [string] $RequestPolicy,
 
         [Parameter(Mandatory, ParameterSetName = 'All')]
         [switch] $All,
@@ -108,13 +108,13 @@ function Get-TrustIssuingTemplate {
             UriLeaf = 'certificateissuingtemplates'
         }
 
-        if ( $PSBoundParameters.ContainsKey('IssuingTemplate') ) {
-            if ( Test-IsGuid($IssuingTemplate) ) {
-                $params.UriLeaf += "/{0}" -f $IssuingTemplate
+        if ( $PSBoundParameters.ContainsKey('RequestPolicy') ) {
+            if ( Test-IsGuid($RequestPolicy) ) {
+                $params.UriLeaf += "/{0}" -f $RequestPolicy
             }
             else {
                 # search by name
-                return Get-TrustIssuingTemplate -All | Where-Object { $_.name -eq $IssuingTemplate }
+                return Get-TrustRequestPolicy -All | Where-Object { $_.name -eq $RequestPolicy }
             }
         }
 
