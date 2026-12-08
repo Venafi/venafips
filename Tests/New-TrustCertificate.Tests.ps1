@@ -61,41 +61,35 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
 
     BeforeEach {
         Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'IssuingTemplate' } -MockWith { $mockTemplate } -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'Application' } -MockWith { $mockApp } -ModuleName $ModuleName
         Mock -CommandName 'Invoke-TrustRestMethod' -MockWith { $mockCertRequestResponse } -ModuleName $ModuleName
     }
 
     Context "Basic certificate request with ASK" {
 
         It "Should call the certificate request API" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Method -eq 'Post' -and $UriLeaf -eq 'certificaterequests'
             }
         }
 
         It "Should not return output without PassThru" {
-            $result = New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
+            $result = New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
             $result | Should -BeNullOrEmpty
         }
 
         It "Should set isVaaSGenerated to true for ASK" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.isVaaSGenerated -eq $true
             }
         }
 
         It "Should include common name in csrAttributes" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.commonName -eq 'app.mycert.com'
-            }
-        }
-
-        It "Should not include applicationId when Application is not provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
-            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
-                -not $Body.ContainsKey('applicationId')
             }
         }
     }
@@ -104,7 +98,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
 
         It "Should set isVaaSGenerated to false for CSR" {
             $csr = "-----BEGIN CERTIFICATE REQUEST-----`nMIICYzCCAUsCAQAwHj`n-----END CERTIFICATE REQUEST-----"
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -Csr $csr -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -Csr $csr -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.isVaaSGenerated -eq $false -and $Body.certificateSigningRequest -eq $csr
             }
@@ -114,42 +108,42 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
     Context "Optional subject fields" {
 
         It "Should include Organization when provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Organization 'MyOrg' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Organization 'MyOrg' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.organization -eq 'MyOrg'
             }
         }
 
         It "Should use template default for Organization when not provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.organization -eq 'DefaultOrg'
             }
         }
 
         It "Should include OrganizationalUnit when provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -OrganizationalUnit 'IT', 'Dev' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -OrganizationalUnit 'IT', 'Dev' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.organizationalUnits.Count -eq 2
             }
         }
 
         It "Should include City when provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -City 'Newton' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -City 'Newton' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.locality -eq 'Newton'
             }
         }
 
         It "Should include State when provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -State 'MA' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -State 'MA' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.state -eq 'MA'
             }
         }
 
         It "Should include Country when provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Country 'US' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Country 'US' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.country -eq 'US'
             }
@@ -159,7 +153,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
     Context "Key parameters" {
 
         It "Should set RSA key type when KeySize provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -KeySize 4096 -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -KeySize 4096 -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.keyTypeParameters.keyType -eq 'RSA' -and
                 $Body.csrAttributes.keyTypeParameters.keyLength -eq 4096
@@ -167,7 +161,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
         }
 
         It "Should set EC key type when KeyCurve provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -KeyCurve 'P256' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -KeyCurve 'P256' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.keyTypeParameters.keyType -eq 'EC' -and
                 $Body.csrAttributes.keyTypeParameters.keyCurve -eq 'P256'
@@ -178,28 +172,28 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
     Context "SAN entries" {
 
         It "Should include DNS SANs" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanDns 'www.mycert.com', 'api.mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanDns 'www.mycert.com', 'api.mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.subjectAlternativeNamesByType.dnsNames.Count -eq 2
             }
         }
 
         It "Should include IP SANs" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanIP '1.2.3.4' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanIP '1.2.3.4' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.subjectAlternativeNamesByType.ipAddresses[0] -eq '1.2.3.4'
             }
         }
 
         It "Should include URI SANs" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanUri 'https://app.mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanUri 'https://app.mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.subjectAlternativeNamesByType.uniformResourceIdentifiers[0] -eq 'https://app.mycert.com'
             }
         }
 
         It "Should include Email SANs" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanEmail 'admin@mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanEmail 'admin@mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.csrAttributes.subjectAlternativeNamesByType.rfc822Names[0] -eq 'admin@mycert.com'
             }
@@ -209,7 +203,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
     Context "Tags" {
 
         It "Should include tags when provided" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Tag 'env:prod', 'team:infra' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Tag 'env:prod', 'team:infra' -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.tags.Count -eq 2
             }
@@ -238,20 +232,62 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
         }
     }
 
-    Context "Without Application" {
+    Context "CMSaaS without Application" {
 
-        It "Should resolve template directly without Application" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
-            Should -Invoke -CommandName 'Get-TrustData' -Times 1 -ModuleName $ModuleName -ParameterFilter {
-                $Type -eq 'IssuingTemplate' -and $InputObject -eq 'MSCA - 1 year'
+        It "Should throw when Application is not provided" {
+            { New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false } |
+                Should -Throw '-Application is required for Certificate Manager SaaS'
+        }
+
+        It "Should throw for a CSR request when Application is not provided" {
+            { New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -Csr 'csr' -Confirm:$false } |
+                Should -Throw '-Application is required for Certificate Manager SaaS'
+        }
+
+        It "Should not look up the template or call the API when Application is not provided" {
+            { New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false } | Should -Throw
+            Should -Invoke -CommandName 'Get-TrustData' -Times 0 -ModuleName $ModuleName
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 0 -ModuleName $ModuleName
+        }
+    }
+
+    Context "NGTS" {
+
+        BeforeEach {
+            $ngtsClient = & (Get-Module VenafiPS) ([scriptblock]::Create('[TrustClient]::new()'))
+            $ngtsClient.Platform = 'NGTS'
+            $ngtsClient.Server = 'https://api.sase.paloaltonetworks.com'
+        }
+
+        It "Should create a certificate request without Application" {
+            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -TrustClient $ngtsClient -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $Method -eq 'Post' -and $UriLeaf -eq 'certificaterequests' -and $Body.certificateIssuingTemplateId -eq $templateId
+            }
+        }
+
+        It "Should not include applicationId when Application is not provided" {
+            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -TrustClient $ngtsClient -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                -not $Body.ContainsKey('applicationId')
             }
         }
 
         It "Should not resolve Application when not provided" {
-            Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'Application' } -ModuleName $ModuleName
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
+            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -TrustClient $ngtsClient -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustData' -Times 0 -ModuleName $ModuleName -ParameterFilter {
                 $Type -eq 'Application'
+            }
+        }
+
+        It "Should warn and ignore Application when provided" {
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -TrustClient $ngtsClient -Confirm:$false -WarningVariable warn -WarningAction SilentlyContinue
+            $warn | Should -Match 'NGTS does not support Applications'
+            Should -Invoke -CommandName 'Get-TrustData' -Times 0 -ModuleName $ModuleName -ParameterFilter {
+                $Type -eq 'Application'
+            }
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                -not $Body.ContainsKey('applicationId')
             }
         }
     }
@@ -259,7 +295,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
     Context "PassThru" {
 
         It "Should return certificate request details with PassThru" {
-            $result = New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru -Confirm:$false
+            $result = New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru -Confirm:$false
             $result | Should -Not -BeNullOrEmpty
             $result.certificateRequestId | Should -Be $certRequestId
         }
@@ -268,13 +304,13 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             Mock -CommandName 'Invoke-TrustRestMethod' -MockWith { $mockCertRequestIssuedResponse } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificate' -MockWith { $mockCertificate } -ModuleName $ModuleName
 
-            $result = New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru -Confirm:$false
+            $result = New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru -Confirm:$false
             $result.certificate | Should -Not -BeNullOrEmpty
             $result.certificate.certificateId | Should -Be $certId
         }
 
         It "Should not include certificate when certificateIds is empty" {
-            $result = New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru -Confirm:$false
+            $result = New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru -Confirm:$false
             $result.certificate | Should -BeNullOrEmpty
         }
     }
@@ -285,7 +321,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             Mock -CommandName 'Invoke-TrustRestMethod' -MockWith { $mockCertRequestIssuedResponse } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
 
@@ -300,7 +336,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
 
@@ -315,7 +351,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
 
@@ -330,7 +366,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
 
@@ -345,7 +381,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
 
@@ -360,7 +396,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
 
@@ -375,7 +411,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
             } -ModuleName $ModuleName
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
     }
@@ -391,7 +427,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
                 }
             } -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 1 -ModuleName $ModuleName
         }
 
@@ -413,7 +449,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
                 }
             } -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 1 -ModuleName $ModuleName
         }
 
@@ -434,7 +470,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
                 }
             } -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 1 -ModuleName $ModuleName
         }
 
@@ -459,7 +495,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
                 }
             } -ModuleName $ModuleName
 
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 2 -ModuleName $ModuleName
         }
     }
@@ -487,7 +523,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
 
             Mock -CommandName 'Get-TrustCertificate' -MockWith { $mockCertificate } -ModuleName $ModuleName
 
-            $result = New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -PassThru -Confirm:$false
+            $result = New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -PassThru -Confirm:$false
             $result | Should -Not -BeNullOrEmpty
             $result.certificate | Should -Not -BeNullOrEmpty
             $result.certificate.certificateId | Should -Be $certId
@@ -510,7 +546,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
                 }
             } -ModuleName $ModuleName
 
-            $result = New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -PassThru -Confirm:$false
+            $result = New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -PassThru -Confirm:$false
             $result | Should -Not -BeNullOrEmpty
             $result.certificate | Should -BeNullOrEmpty
         }
@@ -520,7 +556,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
 
         It "Should not call Get-TrustCertificateRequest when Wait is not specified" {
             Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustCertificateRequest' -Times 0 -ModuleName $ModuleName
         }
     }
@@ -529,7 +565,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
 
         It "Should write error when API call fails" {
             Mock -CommandName 'Invoke-TrustRestMethod' -MockWith { throw 'API error' } -ModuleName $ModuleName
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false -ErrorVariable err -ErrorAction SilentlyContinue
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Confirm:$false -ErrorVariable err -ErrorAction SilentlyContinue
             $err | Should -Not -BeNullOrEmpty
         }
     }
@@ -537,7 +573,7 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
     Context "ValidUntil" {
 
         It "Should set validity period from ValidUntil" {
-            New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -ValidUntil (Get-Date).AddDays(90) -Confirm:$false
+            New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -ValidUntil (Get-Date).AddDays(90) -Confirm:$false
             Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
                 $Body.validityPeriod -match '^P\d+DT\d+H$'
             }
