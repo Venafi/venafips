@@ -148,7 +148,7 @@ function New-TrustCertificate {
     Create certificate by providing a CSR
 
     .EXAMPLE
-    $csr = New-TrustCsr -CommonName 'app.mycert.com' -KeyAlgorithm ML-DSA65 -PrivateKeyPassword 'myPassw0rd!'
+    $csr = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65 -PrivateKeyPassword 'myPassw0rd!'
     New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -Csr $csr.Csr
 
     Generate a post-quantum ML-DSA key and CSR locally, so the private key never leaves this machine, and create a certificate with the CSR.

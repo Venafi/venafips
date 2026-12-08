@@ -47,14 +47,14 @@ function New-TrustCsr {
     Specify a key size for RSA keys.
     Valid values are: 2048, 3072, 4096
     The default is 2048.
-    Cannot be used with -KeyCurve or -KeyAlgorithm.
+    Cannot be used with -KeyCurve or -Algorithm.
 
     .PARAMETER KeyCurve
     Specify the elliptic curve for key generation.
     Valid values are: P256, P384, P521, ED25519
-    Cannot be used with -KeySize or -KeyAlgorithm.
+    Cannot be used with -KeySize or -Algorithm.
 
-    .PARAMETER KeyAlgorithm
+    .PARAMETER Algorithm
     Specify a post-quantum key algorithm.
     Valid values are:
         ML-DSA44, ML-DSA65, ML-DSA87 (FIPS 204)
@@ -110,17 +110,17 @@ function New-TrustCsr {
     Create a 4096 bit RSA key and CSR and save them to ~/temp/app.mycert.com.key and ~/temp/app.mycert.com.csr
 
     .EXAMPLE
-    New-TrustCsr -CommonName 'app.mycert.com' -KeyAlgorithm ML-DSA65
+    New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
 
     Create a post-quantum ML-DSA key and CSR
 
     .EXAMPLE
-    New-TrustCsr -CommonName 'app.mycert.com' -KeyAlgorithm SLH-DSA-SHA2-128s -PrivateKeyPassword 'myPassw0rd!' -OutPath '~/temp'
+    New-TrustCsr -CommonName 'app.mycert.com' -Algorithm SLH-DSA-SHA2-128s -PrivateKeyPassword 'myPassw0rd!' -OutPath '~/temp'
 
     Create a post-quantum SLH-DSA key, encrypted with a password, and CSR and save them to ~/temp
 
     .EXAMPLE
-    $csr = New-CmCsr -CommonName 'app.mycert.com' -KeyAlgorithm ML-DSA65
+    $csr = New-CmCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
     New-CmCertificate -Path '\ved\policy\folder' -Name 'app.mycert.com' -Csr $csr.Csr
 
     Create a post-quantum key and CSR locally and request a certificate from Certificate Manager, Self-Hosted with it, using the New-CmCsr alias
@@ -191,7 +191,7 @@ function New-TrustCsr {
         [ValidateSet('ML-DSA44', 'ML-DSA65', 'ML-DSA87',
             'SLH-DSA-SHA2-128s', 'SLH-DSA-SHA2-128f', 'SLH-DSA-SHA2-192s', 'SLH-DSA-SHA2-192f', 'SLH-DSA-SHA2-256s', 'SLH-DSA-SHA2-256f',
             'SLH-DSA-SHAKE-128s', 'SLH-DSA-SHAKE-128f', 'SLH-DSA-SHAKE-192s', 'SLH-DSA-SHAKE-192f', 'SLH-DSA-SHAKE-256s', 'SLH-DSA-SHAKE-256f')]
-        [string] $KeyAlgorithm,
+        [string] $Algorithm,
 
         [Parameter()]
         [ValidateScript(
@@ -276,7 +276,7 @@ function New-TrustCsr {
                 'SLH-DSA-SHAKE-192f' = $slhDsa::slh_dsa_shake_192f
                 'SLH-DSA-SHAKE-256s' = $slhDsa::slh_dsa_shake_256s
                 'SLH-DSA-SHAKE-256f' = $slhDsa::slh_dsa_shake_256f
-            }[$KeyAlgorithm]
+            }[$Algorithm]
 
             if ( $parameterSet -is $mlDsa ) {
                 $generator = New-Object "$bc.Crypto.Generators.MLDsaKeyPairGenerator"

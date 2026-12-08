@@ -98,7 +98,7 @@ Describe 'New-TrustCsr' -Tags 'Unit' {
             @{ Algorithm = 'SLH-DSA-SHAKE-256s'; Oid = '2.16.840.1.101.3.4.3.30' }
             @{ Algorithm = 'SLH-DSA-SHAKE-256f'; Oid = '2.16.840.1.101.3.4.3.31' }
         ) {
-            $result = New-TrustCsr -CommonName 'app.mycert.com' -KeyAlgorithm $Algorithm
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm $Algorithm
 
             $csr = Read-TestCsr $result.Csr
             $csr.Verify() | Should -BeTrue
@@ -107,28 +107,28 @@ Describe 'New-TrustCsr' -Tags 'Unit' {
         }
 
         It 'Should create a private key which matches the CSR' {
-            $result = New-TrustCsr -CommonName 'app.mycert.com' -KeyAlgorithm ML-DSA65
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
             $key = [Org.BouncyCastle.Security.PrivateKeyFactory]::CreateKey((ConvertFrom-TestPem $result.PrivateKey))
             $key.GetPublicKey().GetEncoded() | Should -Be (Read-TestCsr $result.Csr).GetPublicKey().GetEncoded()
         }
 
         It 'Should encrypt the private key' {
-            $result = New-TrustCsr -CommonName 'app.mycert.com' -KeyAlgorithm SLH-DSA-SHA2-128f -PrivateKeyPassword 'myPassw0rd!'
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm SLH-DSA-SHA2-128f -PrivateKeyPassword 'myPassw0rd!'
             $epki = [Org.BouncyCastle.Asn1.Pkcs.EncryptedPrivateKeyInfo]::GetInstance((ConvertFrom-TestPem $result.PrivateKey))
             $key = [Org.BouncyCastle.Security.PrivateKeyFactory]::DecryptKey('myPassw0rd!'.ToCharArray(), $epki)
             $key.GetPublicKey().GetEncoded() | Should -Be (Read-TestCsr $result.Csr).GetPublicKey().GetEncoded()
         }
 
         It 'Should accept the algorithm in any case' {
-            $result = New-TrustCsr -CommonName 'app.mycert.com' -KeyAlgorithm 'ml-dsa44'
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm 'ml-dsa44'
             (Read-TestCsr $result.Csr).SignatureAlgorithm.Algorithm.Id | Should -Be '2.16.840.1.101.3.4.3.17'
         }
 
-        It 'Should not allow KeyAlgorithm with <Other>' -TestCases @(
+        It 'Should not allow Algorithm with <Other>' -TestCases @(
             @{ Other = 'KeySize'; Value = 2048 }
             @{ Other = 'KeyCurve'; Value = 'P256' }
         ) {
-            $params = @{ CommonName = 'app.mycert.com'; KeyAlgorithm = 'ML-DSA65'; $Other = $Value }
+            $params = @{ CommonName = 'app.mycert.com'; Algorithm = 'ML-DSA65'; $Other = $Value }
             { New-TrustCsr @params } | Should -Throw
         }
     }
