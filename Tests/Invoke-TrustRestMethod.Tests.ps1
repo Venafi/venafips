@@ -68,6 +68,39 @@ Describe 'Invoke-TrustRestMethod' -Tags 'Unit' {
         }
     }
 
+    Context 'Self-Hosted authentication without a TrustClient' {
+
+        BeforeEach {
+            $script:sentParams = $null
+            Mock -CommandName 'Invoke-RestMethod' -ModuleName $ModuleName -MockWith {
+                $script:sentParams = @{ Uri = $Uri; UseDefaultCredentials = $UseDefaultCredentials.IsPresent; Certificate = $Certificate }
+                @{}
+            }
+        }
+
+        It 'Should send the current user credentials for integrated authentication' {
+            $null = Invoke-TrustRestMethod -Server 'https://cmsh.example.com' -UriRoot 'vedauth' -UriLeaf 'authorize/integrated' -Method Post -Body @{ client_id = 'id' } -UseDefaultCredential
+
+            $sentParams.UseDefaultCredentials | Should -BeTrue
+            $sentParams.Uri | Should -Be 'https://cmsh.example.com/vedauth/authorize/integrated'
+        }
+
+        It 'Should send the client certificate for certificate authentication' {
+            $cert = [System.Security.Cryptography.X509Certificates.X509Certificate]::new()
+
+            $null = Invoke-TrustRestMethod -Server 'https://cmsh.example.com' -UriRoot 'vedauth' -UriLeaf 'authorize/certificate' -Method Post -Body @{ client_id = 'id' } -Certificate $cert
+
+            $sentParams.Certificate | Should -Be $cert
+        }
+
+        It 'Should not send default credentials unless asked' {
+            $null = Invoke-TrustRestMethod -Server 'https://cmsh.example.com' -UriRoot 'vedauth' -UriLeaf 'authorize/oauth' -Method Post -Body @{ client_id = 'id' }
+
+            $sentParams.UseDefaultCredentials | Should -BeFalse
+            $sentParams.Certificate | Should -BeNullOrEmpty
+        }
+    }
+
     Context 'Self-Hosted 403' {
 
         BeforeEach {
