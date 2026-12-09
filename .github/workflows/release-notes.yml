@@ -9,7 +9,7 @@ jobs:
   check-release-notes:
     runs-on: ubuntu-latest
     steps:
-      - name: Check RELEASE.md updated
+      - name: Check release-notes/ updated
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -20,11 +20,18 @@ jobs:
             exit 0
           fi
 
-          CHANGED_FILES=$(gh pr diff "$PR_NUMBER" --repo "$REPO" --name-only)
-          if echo "$CHANGED_FILES" | grep -qx 'RELEASE.md'; then
-            echo "RELEASE.md was updated"
+          # filename and status, eg. "release-notes/444.md added"
+          CHANGED_FILES=$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/files" --jq '.[] | "\(.filename) \(.status)"')
+
+          if echo "$CHANGED_FILES" | grep -q '^RELEASE\.md ' && ! echo "$CHANGED_FILES" | grep -qx 'RELEASE\.md removed'; then
+            echo "::error::RELEASE.md is no longer used.  Put the release note in release-notes/<issue or PR number>.md instead, see release-notes/README.md."
+            exit 1
+          fi
+
+          if echo "$CHANGED_FILES" | grep -v '^release-notes/README\.md ' | grep -Eq '^release-notes/[^/]+\.md (added|modified|renamed|changed) *$'; then
+            echo "release notes were updated"
             exit 0
           fi
 
-          echo "::error::This PR doesn't update RELEASE.md. Overwrite it with a bullet describing this change (see existing lines for wording style -- backtick function/param names, link the issue, credit the reporter if external), or apply the 'skip-release-notes' label if this PR has no user-facing change (CI-only, test-only, internal tooling)."
+          echo "::error::This PR doesn't add a release note.  Add release-notes/<issue or PR number>.md with a bullet describing this change (see release-notes/README.md and existing CHANGELOG.md entries for wording style -- backtick function/param names, link the issue, credit the reporter if external), or apply the 'skip-release-notes' label if this PR has no user-facing change (CI-only, test-only, internal tooling)."
           exit 1
