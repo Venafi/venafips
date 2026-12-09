@@ -349,9 +349,17 @@ function Invoke-CmCertificateAction {
 
                         if ( $performInvoke -and $using:doWait ) {
                             # note the current certificate so we can tell when the renewed one is in place
-                            # EscapeDataString, not System.Web, which isn't loaded on Windows PowerShell 5.1
-                            $certUriLeaf = 'certificates/{0}' -f [uri]::EscapeDataString(('{{{0}}}' -f ([CmObject]::new($thisCert)).Guid))
-                            $thumbprintBefore = (Invoke-TrustRestMethod -UriLeaf $certUriLeaf -TrustClient $using:TrustClient).CertificateDetails.Thumbprint
+                            $dnToGuid = Invoke-TrustRestMethod -Method Post -UriLeaf 'config/DnToGuid' -Body @{ ObjectDN = $thisCert } -TrustClient $using:TrustClient
+                            if ( $dnToGuid.Result -ne 1 ) {
+                                $performInvoke = $false
+                                $returnObject.Success = $false
+                                $returnObject.Error = $dnToGuid.Error
+                            }
+                            else {
+                                # EscapeDataString, not System.Web, which isn't loaded on Windows PowerShell 5.1
+                                $certUriLeaf = 'certificates/{0}' -f [uri]::EscapeDataString(('{{{0}}}' -f $dnToGuid.Guid.Trim('{}')))
+                                $thumbprintBefore = (Invoke-TrustRestMethod -UriLeaf $certUriLeaf -TrustClient $using:TrustClient).CertificateDetails.Thumbprint
+                            }
                         }
                     }
 

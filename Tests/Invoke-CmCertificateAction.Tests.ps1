@@ -182,6 +182,16 @@ Describe 'Invoke-CmCertificateAction -Renew -Wait' -Tags 'Unit' {
         $result.Error | Should -Be 'Certificate Authority returned: ERROR_NOT_SUPPORTED'
     }
 
+    It 'Should return the error and not renew when the certificate does not exist' {
+        Mock -CommandName 'Invoke-TrustRestMethod' -MockWith { [pscustomobject]@{ Result = 400; Error = 'Failed to load entry' } } -ModuleName $ModuleName -ParameterFilter { $UriLeaf -eq 'config/DnToGuid' }
+
+        $result = Invoke-CmCertificateAction -Path $certPath -Renew -Wait -TrustClient $client
+
+        $result.Success | Should -BeFalse
+        $result.Error | Should -Be 'Failed to load entry'
+        Should -Invoke -CommandName 'Invoke-TrustRestMethod' -ModuleName $ModuleName -Times 0 -ParameterFilter { $UriLeaf -eq 'Certificates/Renew' }
+    }
+
     It 'Should report the stage and status when the renewal does not finish in time' {
         Mock -CommandName 'Invoke-TrustRestMethod' -MockWith {
             [pscustomobject]@{ CertificateDetails = @{ Thumbprint = 'OLD' }; ProcessingDetails = @{ Stage = 100; Status = 'Pending workflow approval' } }
