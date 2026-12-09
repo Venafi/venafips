@@ -1,13 +1,13 @@
-function Remove-TrustIssuingTemplate {
+function Remove-TrustRequestPolicy {
     <#
     .SYNOPSIS
-    Remove a issuing template
+    Remove a request policy
 
     .DESCRIPTION
-    Remove a issuing template from Certificate Manager, SaaS
+    Remove a request policy from Certificate Manager, SaaS
 
     .PARAMETER ID
-    Issuing template ID, this is the guid/uuid
+    Request policy ID, this is the guid/uuid
 
     .PARAMETER ThrottleLimit
     Limit the number of threads when running in parallel; the default is 100.
@@ -22,16 +22,16 @@ function Remove-TrustIssuingTemplate {
     ID
 
     .EXAMPLE
-    Remove-TrustIssuingTemplate -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
-    Remove a issuing template
+    Remove-TrustRequestPolicy -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
+    Remove a request policy
 
     .EXAMPLE
-    Remove-TrustIssuingTemplate -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2' -Confirm:$false
-    Remove a issuing template bypassing the confirmation prompt
+    Remove-TrustRequestPolicy -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2' -Confirm:$false
+    Remove a request policy bypassing the confirmation prompt
     #>
 
     [CmdletBinding(SupportsShouldProcess, ConfirmImpact = 'High')]
-    [Alias('Remove-VcIssuingTemplate')]
+    [Alias('Remove-TrustIssuingTemplate', 'Remove-VcIssuingTemplate')]
 
     param (
 
@@ -52,7 +52,7 @@ function Remove-TrustIssuingTemplate {
     }
 
     process {
-        if ( $PSCmdlet.ShouldProcess($ID, "Delete issuing template") ) {
+        if ( $PSCmdlet.ShouldProcess($ID, "Delete request policy") ) {
             $allObjects.Add($ID)
         }
     }

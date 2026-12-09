@@ -90,7 +90,7 @@ Describe 'Invoke-TrustCertificateAction' -Tags 'Unit' {
         Mock -CommandName 'Get-TrustData' -MockWith { $testAppId } -ModuleName $ModuleName
         Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'Application' -and $Object } -MockWith { $mockApp } -ModuleName $ModuleName
         Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'Certificate' } -MockWith { $testCertId } -ModuleName $ModuleName
-        Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'IssuingTemplate' } -MockWith { $testTemplateId } -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'RequestPolicy' } -MockWith { $testTemplateId } -ModuleName $ModuleName
         Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'CloudKeystore' } -MockWith { 'ks-id-123' } -ModuleName $ModuleName
         Mock -CommandName 'Select-TrustBatch' -MockWith { , $InputObject } -ModuleName $ModuleName
         Mock -CommandName 'Invoke-TrustGraphQL' -MockWith {} -ModuleName $ModuleName
@@ -242,10 +242,10 @@ Describe 'Invoke-TrustCertificateAction' -Tags 'Unit' {
             }
         }
 
-        It 'Should use provided IssuingTemplate parameter' {
-            Invoke-TrustCertificateAction -ID $testCertId -Renew -IssuingTemplate $testTemplateId -Confirm:$false
+        It 'Should use provided RequestPolicy parameter' {
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -RequestPolicy $testTemplateId -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustData' -ModuleName $ModuleName -ParameterFilter {
-                $Type -eq 'IssuingTemplate'
+                $Type -eq 'RequestPolicy'
             }
         }
 
@@ -407,7 +407,7 @@ Describe 'Invoke-TrustCertificateAction -Renew on NGTS' -Tags 'Unit' {
         $ngtsRequest = [pscustomobject]@{ id = $testCertRequestId; certificateIssuingTemplateId = $testTemplateId; status = 'ISSUED' }
 
         Mock -CommandName 'Get-TrustCertificate' -MockWith { $ngtsCert } -ModuleName $ModuleName
-        Mock -CommandName 'Get-TrustData' -MockWith { $testTemplateId } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'IssuingTemplate' }
+        Mock -CommandName 'Get-TrustData' -MockWith { $testTemplateId } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'RequestPolicy' }
         Mock -CommandName 'Get-TrustData' -MockWith { throw 'applications should not be looked up on NGTS' } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'Application' }
         Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -eq 'certificaterequests' } -MockWith { $mockRenewResponse } -ModuleName $ModuleName
         Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -like 'certificaterequests/*' } -MockWith { $ngtsRequest } -ModuleName $ModuleName
@@ -425,24 +425,24 @@ Describe 'Invoke-TrustCertificateAction -Renew on NGTS' -Tags 'Unit' {
         }
     }
 
-    It 'Should use -IssuingTemplate when provided' {
+    It 'Should use -RequestPolicy when provided' {
         $otherTemplateId = '3e4a0355-70bf-4ffc-919f-fcfcd4d15e85'
-        Mock -CommandName 'Get-TrustData' -MockWith { $otherTemplateId } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'IssuingTemplate' }
+        Mock -CommandName 'Get-TrustData' -MockWith { $otherTemplateId } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'RequestPolicy' }
 
-        $null = Invoke-TrustCertificateAction -ID $testCertId -Renew -IssuingTemplate 'ngca' -TrustClient $ngtsClient -Confirm:$false
+        $null = Invoke-TrustCertificateAction -ID $testCertId -Renew -RequestPolicy 'ngca' -TrustClient $ngtsClient -Confirm:$false
 
         Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -Exactly -ModuleName $ModuleName -ParameterFilter {
             $UriLeaf -eq 'certificaterequests' -and $Body.certificateIssuingTemplateId -eq $otherTemplateId
         }
     }
 
-    It 'Should ask for -IssuingTemplate when there is no original request' {
+    It 'Should ask for -RequestPolicy when there is no original request' {
         $ngtsCert.certificateRequestId = $null
 
         $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -TrustClient $ngtsClient -Confirm:$false
 
         $result.success | Should -BeFalse
-        $result.error | Should -BeLike '*add ''-IssuingTemplate*'
+        $result.error | Should -BeLike '*add ''-RequestPolicy*'
         Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 0 -ModuleName $ModuleName -ParameterFilter { $UriLeaf -eq 'certificaterequests' }
     }
 }
@@ -477,6 +477,15 @@ Describe 'Invoke-TrustCertificateAction -Renew -Wait' -Tags 'Unit' {
         $result.success | Should -BeFalse
         $result.error | Should -Be 'Renewal FAILED: Microsoft ADCS denied the certificate request'
         $result.renew.status | Should -Be 'FAILED'
+    }
+
+    It 'Should report the status when there is no error message' {
+        Mock -CommandName 'Get-TrustCertificateRequest' -MockWith { [pscustomobject]@{ id = $testCertRequestId; status = 'REJECTED_APPROVAL'; certificateIds = @() } } -ModuleName $ModuleName
+
+        $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Wait -Confirm:$false
+
+        $result.success | Should -BeFalse
+        $result.error | Should -Be 'Renewal REJECTED_APPROVAL'
     }
 
     It 'Should keep the result when the first response is already final' {

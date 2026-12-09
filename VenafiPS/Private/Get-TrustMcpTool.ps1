@@ -1286,12 +1286,12 @@ function Get-TrustMcpTool {
         @{
             name        = 'list_applications'
             platforms   = 'CMS', 'NGTS'
-            description = 'List applications, which group certificates and define their owners and allowed issuing templates.  Provide a name or id for a single application, optionally with its renewal configuration.'
+            description = 'List applications, which group certificates and define their owners and allowed request policies.  Provide a name or id for a single application, optionally with its renewal configuration.'
             inputSchema = @{
                 type       = 'object'
                 properties = [ordered]@{
                     application    = @{ type = 'string'; description = 'Application name or id.  All applications are returned if not provided.' }
-                    include_config = @{ type = 'boolean'; description = 'Include issuing templates and auto renew/provision settings.  Default false.' }
+                    include_config = @{ type = 'boolean'; description = 'Include request policies and auto renew/provision settings.  Default false.' }
                     first          = $firstSchema
                 }
             }
@@ -1323,7 +1323,7 @@ function Get-TrustMcpTool {
                     id               = @{ type = 'string'; description = 'Certificate request id.  Other arguments are ignored.' }
                     status           = @{ type = 'array'; items = @{ type = 'string'; enum = @('NEW', 'PENDING', 'PENDING_APPROVAL', 'PENDING_FINAL_APPROVAL', 'REJECTED_APPROVAL', 'REQUESTED', 'ISSUED', 'REJECTED', 'CANCELLED', 'REVOKED', 'FAILED', 'DELETED') }; description = 'Only requests with any of these statuses' }
                     application      = @{ type = 'string'; description = 'Application name or id' }
-                    issuing_template = @{ type = 'string'; description = 'Issuing template name or id' }
+                    issuing_template = @{ type = 'string'; description = 'Request policy name or id' }
                     since_hours      = @{ type = 'integer'; minimum = 1; description = 'Only requests created in the last N hours.  Default 168, 7 days.' }
                     first            = $firstSchema
                 }
@@ -1346,7 +1346,7 @@ function Get-TrustMcpTool {
                 }
                 if ( $Arguments.status ) { $params.Status = @($Arguments.status) }
                 if ( $Arguments.application ) { $params.Application = $Arguments.application }
-                if ( $Arguments.issuing_template ) { $params.IssuingTemplate = $Arguments.issuing_template }
+                if ( $Arguments.issuing_template ) { $params.RequestPolicy = $Arguments.issuing_template }
 
                 Find-TrustCertificateRequest @params | Select-Object -Property * -ExcludeProperty $exclude
             }
@@ -1562,7 +1562,7 @@ function Get-TrustMcpTool {
         @{
             name        = 'list_acme_servers'
             platforms   = 'CMS', 'NGTS'
-            description = 'List ACME servers, the ACMEv2 endpoints ACME clients such as cert-manager or Lego connect to for certificates, from Configurations > ACME Servers.  Returns each server''s directory url, application, issuing template (shown as Request Policy in the UI), certificate tags, account, order, and issued certificate counts, and whether it is deactivated.  Certificate authorities of type ACME, eg. Let''s Encrypt, are in list_certificate_authorities.'
+            description = 'List ACME servers, the ACMEv2 endpoints ACME clients such as cert-manager or Lego connect to for certificates, from Configurations > ACME Servers.  Returns each server''s directory url, application, request policy (shown as Request Policy in the UI), certificate tags, account, order, and issued certificate counts, and whether it is deactivated.  Certificate authorities of type ACME, eg. Let''s Encrypt, are in list_certificate_authorities.'
             inputSchema = @{
                 type       = 'object'
                 properties = [ordered]@{
@@ -1687,11 +1687,11 @@ function Get-TrustMcpTool {
         @{
             name        = 'list_issuing_templates'
             platforms   = 'CMS', 'NGTS'
-            description = 'List issuing templates, which define the CA, product, validity, allowed key types, and the subject and SAN patterns allowed for certificate requests, and which applications use each.  Use this to understand why a request was rejected or which template to request with.'
+            description = 'List request policies (formerly issuing templates), which define the CA, product, validity, allowed key types, and the subject and SAN patterns allowed for certificate requests, and which applications use each.  Use this to understand why a request was rejected or which template to request with.'
             inputSchema = @{
                 type       = 'object'
                 properties = [ordered]@{
-                    issuing_template      = @{ type = 'string'; description = 'Issuing template name or id.  All are returned if not provided.' }
+                    issuing_template      = @{ type = 'string'; description = 'Request policy name or id.  All are returned if not provided.' }
                     certificate_authority = @{ type = 'string'; description = 'Only templates which use this certificate authority account, name or id' }
                 }
             }
@@ -1700,12 +1700,12 @@ function Get-TrustMcpTool {
 
                 $templates = @(
                     if ( $Arguments.issuing_template ) {
-                        Get-TrustIssuingTemplate -IssuingTemplate $Arguments.issuing_template -TrustClient $TrustClient
+                        Get-TrustRequestPolicy -RequestPolicy $Arguments.issuing_template -TrustClient $TrustClient
                     }
                     else {
                         $params = @{ All = $true; TrustClient = $TrustClient }
                         if ( $Arguments.certificate_authority ) { $params.CertificateAuthority = $Arguments.certificate_authority }
-                        Get-TrustIssuingTemplate @params
+                        Get-TrustRequestPolicy @params
                     }
                 )
 

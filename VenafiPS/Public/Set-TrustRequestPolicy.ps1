@@ -1,20 +1,20 @@
-function Set-TrustIssuingTemplate {
+function Set-TrustRequestPolicy {
     <#
     .SYNOPSIS
-    Update an existing issuing template
+    Update an existing request policy
 
     .DESCRIPTION
-    Update details of existing issuing templates.
+    Update details of existing request policies.
     Additional properties will be available in the future.
 
-    .PARAMETER IssuingTemplate
-    The issuing template to update.  Specify either ID or name.
+    .PARAMETER RequestPolicy
+    The request policy to update.  Specify either ID or name.
 
     .PARAMETER Name
-    Provide a new name for the issuing template if you wish to change it.
+    Provide a new name for the request policy if you wish to change it.
 
     .PARAMETER Description
-    Provide a new description for the issuing template if you wish to change it.
+    Provide a new description for the request policy if you wish to change it.
 
     .PARAMETER CertificateAuthority
     Update the certificate authority associated with this template.  Specify by name or ID.
@@ -36,34 +36,34 @@ function Set-TrustIssuingTemplate {
     PSCustomObject
 
     .EXAMPLE
-    Set-TrustIssuingTemplate -IssuingTemplate 'DigiCert' -Name 'ThisNameIsBetter'
+    Set-TrustRequestPolicy -RequestPolicy 'DigiCert' -Name 'ThisNameIsBetter'
 
-    Rename an existing issuing template
+    Rename an existing request policy
 
     .EXAMPLE
-    Set-TrustIssuingTemplate -IssuingTemplate 'MyTemplate' -CertificateAuthority 'GreatCA' -ProductOption 'BestOption'
+    Set-TrustRequestPolicy -RequestPolicy 'MyPolicy' -CertificateAuthority 'GreatCA' -ProductOption 'BestOption'
 
     Change the certificate authority and product option associated with this template.  This will update all certificate requests using this template to use the new CA and product option as well.
 
     .EXAMPLE
-    Set-TrustIssuingTemplate -IssuingTemplate 'MyTemplate' -Description 'Updated description'
+    Set-TrustRequestPolicy -RequestPolicy 'MyPolicy' -Description 'Updated description'
 
     Update the description for this template
 
     .EXAMPLE
-    Get-TrustIssuingTemplate -All -CA 'OldCA' | Set-TrustIssuingTemplate -CertificateAuthority 'newCA' -ProductOption 'NewOption'
+    Get-TrustRequestPolicy -All -CA 'OldCA' | Set-TrustRequestPolicy -CertificateAuthority 'newCA' -ProductOption 'NewOption'
 
     Update all templates using a specific CA to use a new CA and product option
     #>
 
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Base')]
-    [Alias('Set-VcIssuingTemplate')]
+    [Alias('Set-TrustIssuingTemplate', 'Set-VcIssuingTemplate')]
 
     param (
 
         [Parameter(Mandatory, ValueFromPipelineByPropertyName)]
-        [Alias('issuingTemplateId')]
-        [string] $IssuingTemplate,
+        [Alias('IssuingTemplate', 'issuingTemplateId')]
+        [string] $RequestPolicy,
 
         [Parameter()]
         [string] $Name,
@@ -99,11 +99,11 @@ function Set-TrustIssuingTemplate {
 
     process {
 
-        $thisTemplate = $IssuingTemplate | Get-TrustData -Type 'IssuingTemplate' -Object
+        $thisTemplate = $RequestPolicy | Get-TrustData -Type 'RequestPolicy' -Object
 
         if ( -not $thisTemplate ) {
             # process the next one in the pipeline if we don't have a valid ID this time
-            Write-Error "Issuing Template $IssuingTemplate does not exist"
+            Write-Error "Request policy $RequestPolicy does not exist"
             return
         }
 
@@ -153,7 +153,7 @@ function Set-TrustIssuingTemplate {
             }
         }
 
-        if ( $PSCmdlet.ShouldProcess($thisTemplate.name, "Update issuing template") ) {
+        if ( $PSCmdlet.ShouldProcess($thisTemplate.name, "Update request policy") ) {
             $response = Invoke-TrustRestMethod @params
 
             if ( $PassThru ) {

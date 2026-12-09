@@ -245,7 +245,7 @@ Describe 'CMSaaS Certificate Lifecycle' -Tags 'Functional', 'CMS', 'Write' -Skip
             $script:testTeamId = $team.teamId
             if ($env:VENAFIPS_CMS_ISSUING_TEMPLATE) {
                 $appName = New-TestName -Prefix 'venafips-certlife-app'
-                $app = New-CmsApplication -Name $appName -Owner $script:testTeamId -IssuingTemplate $env:VENAFIPS_CMS_ISSUING_TEMPLATE -PassThru -TrustClient $script:vcSession
+                $app = New-CmsApplication -Name $appName -Owner $script:testTeamId -RequestPolicy $env:VENAFIPS_CMS_ISSUING_TEMPLATE -PassThru -TrustClient $script:vcSession
                 $script:testAppId = $app.applicationId
             }
         }
@@ -270,7 +270,7 @@ Describe 'CMSaaS Certificate Lifecycle' -Tags 'Functional', 'CMS', 'Write' -Skip
         $testName = New-TestName -Prefix 'venafips-func'
         $params = @{
             CommonName       = "$testName.$env:VENAFIPS_CMS_DOMAIN"
-            IssuingTemplate  = $env:VENAFIPS_CMS_ISSUING_TEMPLATE
+            RequestPolicy    = $env:VENAFIPS_CMS_ISSUING_TEMPLATE
             Application      = $script:testAppId
             TrustClient      = $script:vcSession
             PassThru         = $true
@@ -403,24 +403,24 @@ Describe 'CMSaaS Set Certificate' -Tags 'Functional', 'CMS', 'Write' -Skip:$skip
     }
 }
 
-# ── Issuing Templates & CAs ──────────────────────────────────────────────────
+# ── Request Policies & CAs ────────────────────────────────────────────────────
 
-Describe 'CMSaaS Issuing Templates' -Tags 'Functional', 'CMS' -Skip:$skipAll {
+Describe 'CMSaaS Request Policies' -Tags 'Functional', 'CMS' -Skip:$skipAll {
 
     BeforeAll {
         $script:vcSession = New-CmsFunctionalSession
     }
 
-    It 'Should list all issuing templates' {
-        $templates = Get-TrustIssuingTemplate -All -TrustClient $script:vcSession
+    It 'Should list all request policies' {
+        $templates = Get-TrustRequestPolicy -All -TrustClient $script:vcSession
         $templates | Should -Not -BeNullOrEmpty
     }
 
-    It 'Should get a single issuing template by ID' {
-        $all = Get-TrustIssuingTemplate -All -TrustClient $script:vcSession
-        if (-not $all) { Set-ItResult -Skipped -Because 'No issuing templates found'; return }
+    It 'Should get a single request policy by ID' {
+        $all = Get-TrustRequestPolicy -All -TrustClient $script:vcSession
+        if (-not $all) { Set-ItResult -Skipped -Because 'No request policies found'; return }
         $first = @($all)[0]
-        $single = Get-TrustIssuingTemplate -IssuingTemplate $first.issuingTemplateId -TrustClient $script:vcSession
+        $single = Get-TrustRequestPolicy -RequestPolicy $first.issuingTemplateId -TrustClient $script:vcSession
         $single | Should -Not -BeNullOrEmpty
         $single.issuingTemplateId | Should -Be $first.issuingTemplateId
     }
@@ -773,7 +773,7 @@ Describe 'CMSaaS VSatellite Encryption' -Tags 'Functional', 'CMS', 'Write' -Skip
             elseif ( $env:VENAFIPS_CMS_APPLICATION -and $env:VENAFIPS_CMS_ISSUING_TEMPLATE ) {
                 $params = @{
                     Application     = $env:VENAFIPS_CMS_APPLICATION
-                    IssuingTemplate = $env:VENAFIPS_CMS_ISSUING_TEMPLATE
+                    RequestPolicy   = $env:VENAFIPS_CMS_ISSUING_TEMPLATE
                     CommonName      = '{0}.venafips.test' -f (New-TestName -Prefix 'venafips-ask')
                     ValidUntil      = [datetime]::Now.AddDays(2)
                     Wait            = $true

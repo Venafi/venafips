@@ -19,7 +19,7 @@ function Get-TrustData {
         [string] $InputObject,
 
         [parameter(Mandatory)]
-        [ValidateSet('Application', 'VSatellite', 'Certificate', 'IssuingTemplate', 'Team', 'Machine', 'Tag', 'Plugin', 'Credential', 'Algorithm', 'User', 'CloudProvider', 'CloudKeystore', 'CertificateAuthority', 'MachineIdentity')]
+        [ValidateSet('Application', 'VSatellite', 'Certificate', 'RequestPolicy', 'Team', 'Machine', 'Tag', 'Plugin', 'Credential', 'Algorithm', 'User', 'CloudProvider', 'CloudKeystore', 'CertificateAuthority', 'MachineIdentity')]
         [string] $Type,
 
         [parameter(Mandatory, ValueFromPipeline, ParameterSetName = 'Name')]
@@ -163,19 +163,19 @@ function Get-TrustData {
                 break
             }
 
-            'IssuingTemplate' {
-                if ( -not $script:vcIssuingTemplate ) {
-                    $script:vcIssuingTemplate = Get-TrustIssuingTemplate -All | Sort-Object -Property name
+            'RequestPolicy' {
+                if ( -not $script:vcRequestPolicy ) {
+                    $script:vcRequestPolicy = Get-TrustRequestPolicy -All | Sort-Object -Property name
                     $latest = $true
                 }
 
-                $allObject = $script:vcIssuingTemplate
+                $allObject = $script:vcRequestPolicy
 
                 if ( $InputObject ) {
                     $thisObject = $allObject | Where-Object { $InputObject -in $_.name, $_.issuingTemplateId }
                     if ( -not $thisObject -and -not $latest ) {
-                        $script:vcIssuingTemplate = Get-TrustIssuingTemplate -All | Sort-Object -Property name
-                        $thisObject = $script:vcIssuingTemplate | Where-Object { $InputObject -in $_.name, $_.issuingTemplateId }
+                        $script:vcRequestPolicy = Get-TrustRequestPolicy -All | Sort-Object -Property name
+                        $thisObject = $script:vcRequestPolicy | Where-Object { $InputObject -in $_.name, $_.issuingTemplateId }
                     }
                 }
                 break

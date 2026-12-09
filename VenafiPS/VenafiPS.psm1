@@ -61,7 +61,7 @@ if (-not $args[0]) {
         'Application'     = @{
             'd' = { if ( $_.description ) { $_.description } else { $itemText } }
         }
-        'IssuingTemplate' = @{
+        'RequestPolicy'   = @{
             'd' = { 'product: {0}, validity: {1}' -f $_.product.productName, $_.product.validityPeriod }
         }
         'VSatellite'      = @{
