@@ -1,1 +1,8 @@
+- To help with the [NSA advisory](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) to accelerate the move to post-quantum cryptography, existing certificates can now be moved in bulk to a new key algorithm and CA, eg. ML-DSA, or P-384 or RSA 3072 where ML-DSA isn't available yet.  See the `-Algorithm` changes below.
 - `New-TrustCertificate` on Certificate Manager SaaS now fails straight away with *-Application is required for Certificate Manager SaaS* when `-Application` isn't provided.  Previously the request was sent and Certificate Manager SaaS rejected it with *Non-empty application id must be specified*.  NGTS doesn't use applications, so `-Application` remains optional there.
+- Add `-Algorithm` and `-CertificateAuthorityPath` to `Invoke-CmCertificateAction -Renew` to move certificates to a new key algorithm and CA, eg. `-Algorithm ML-DSA87`, or `-Algorithm 'ECDSA P-384'` off P-256.  Results include the previous values.
+- Add `-Wait` to `Invoke-CmCertificateAction -Renew` to wait for each renewal and return any CA error.
+- Add `-Algorithm` to `New-TrustCertificate` and `Invoke-TrustCertificateAction -Renew` to choose the key, eg. `-Algorithm ML-DSA65` or `-Algorithm 'ECDSA P-384'`.
+- Fix `Invoke-CmCertificateAction -AdditionalParameter` being ignored for 25 or more certificates.
+- Fix `Invoke-TrustCertificateAction -Renew` failing on NGTS, which has no applications.  The issuing template comes from `-IssuingTemplate` or the original request.
+- Fix `Invoke-TrustCertificateAction -Renew -Wait` returning success when the renewal fails, eg. the CA denies it.  The reason is now in `error`.
