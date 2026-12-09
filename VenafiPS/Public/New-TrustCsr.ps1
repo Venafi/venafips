@@ -62,7 +62,7 @@ function New-TrustCsr {
         SLH-DSA-SHAKE-128s, SLH-DSA-SHAKE-128f, SLH-DSA-SHAKE-192s, SLH-DSA-SHAKE-192f, SLH-DSA-SHAKE-256s, SLH-DSA-SHAKE-256f (FIPS 205)
     The CSR is signed with the pure, not pre-hash, form of the algorithm.
     Composite keys, eg. ML-DSA65 with ECDSA P-256, are not supported.
-    The issuing template or policy, and the CA, must allow the algorithm.
+    The request policy, or the Certificate Manager, Self-Hosted policy folder, and the CA must allow the algorithm.
     Cannot be used with -KeySize or -KeyCurve.
 
     .PARAMETER PrivateKeyPassword
@@ -95,7 +95,7 @@ function New-TrustCsr {
 
     .EXAMPLE
     $csr = New-TrustCsr -CommonName 'app.mycert.com' -KeyCurve P256 -PrivateKeyPassword 'myPassw0rd!'
-    New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -Csr $csr.Csr
+    New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -Csr $csr.Csr
 
     Create an EC key encrypted with a password and request a certificate with the CSR
 

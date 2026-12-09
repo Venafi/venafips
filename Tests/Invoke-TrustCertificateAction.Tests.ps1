@@ -90,7 +90,7 @@ Describe 'Invoke-TrustCertificateAction' -Tags 'Unit' {
         Mock -CommandName 'Get-TrustData' -MockWith { $testAppId } -ModuleName $ModuleName
         Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'Application' -and $Object } -MockWith { $mockApp } -ModuleName $ModuleName
         Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'Certificate' } -MockWith { $testCertId } -ModuleName $ModuleName
-        Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'IssuingTemplate' } -MockWith { $testTemplateId } -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'RequestPolicy' } -MockWith { $testTemplateId } -ModuleName $ModuleName
         Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'CloudKeystore' } -MockWith { 'ks-id-123' } -ModuleName $ModuleName
         Mock -CommandName 'Select-TrustBatch' -MockWith { , $InputObject } -ModuleName $ModuleName
         Mock -CommandName 'Invoke-TrustGraphQL' -MockWith {} -ModuleName $ModuleName
@@ -242,10 +242,10 @@ Describe 'Invoke-TrustCertificateAction' -Tags 'Unit' {
             }
         }
 
-        It 'Should use provided IssuingTemplate parameter' {
-            Invoke-TrustCertificateAction -ID $testCertId -Renew -IssuingTemplate $testTemplateId -Confirm:$false
+        It 'Should use provided RequestPolicy parameter' {
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -RequestPolicy $testTemplateId -Confirm:$false
             Should -Invoke -CommandName 'Get-TrustData' -ModuleName $ModuleName -ParameterFilter {
-                $Type -eq 'IssuingTemplate'
+                $Type -eq 'RequestPolicy'
             }
         }
 

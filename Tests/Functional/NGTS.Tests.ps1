@@ -124,24 +124,24 @@ Describe 'NGTS Export Certificate' -Tags 'Functional', 'NGTS' -Skip:$skipAll {
     }
 }
 
-# ── Issuing Templates ────────────────────────────────────────────────────────
+# ── Request Policies ──────────────────────────────────────────────────────────
 
-Describe 'NGTS Issuing Templates' -Tags 'Functional', 'NGTS' -Skip:$skipAll {
+Describe 'NGTS Request Policies' -Tags 'Functional', 'NGTS' -Skip:$skipAll {
 
     BeforeAll {
         $script:ngtsSession = New-NgtsFunctionalSession
     }
 
-    It 'Should list all issuing templates' {
-        $templates = Get-TrustIssuingTemplate -All -TrustClient $script:ngtsSession
+    It 'Should list all request policies' {
+        $templates = Get-TrustRequestPolicy -All -TrustClient $script:ngtsSession
         $templates | Should -Not -BeNullOrEmpty
     }
 
-    It 'Should get a single issuing template by ID' {
-        $all = Get-TrustIssuingTemplate -All -TrustClient $script:ngtsSession
-        if (-not $all) { Set-ItResult -Skipped -Because 'No issuing templates found'; return }
+    It 'Should get a single request policy by ID' {
+        $all = Get-TrustRequestPolicy -All -TrustClient $script:ngtsSession
+        if (-not $all) { Set-ItResult -Skipped -Because 'No request policies found'; return }
         $first = @($all)[0]
-        $single = Get-TrustIssuingTemplate -IssuingTemplate $first.issuingTemplateId -TrustClient $script:ngtsSession
+        $single = Get-TrustRequestPolicy -RequestPolicy $first.issuingTemplateId -TrustClient $script:ngtsSession
         $single | Should -Not -BeNullOrEmpty
         $single.issuingTemplateId | Should -Be $first.issuingTemplateId
     }
@@ -432,7 +432,7 @@ Describe 'NGTS Certificate Lifecycle' -Tags 'Functional', 'NGTS', 'Write' -Skip:
         $testName = New-TestName -Prefix 'venafips-ngts'
         $params = @{
             CommonName      = "$testName.$env:VENAFIPS_NGTS_DOMAIN"
-            IssuingTemplate = $env:VENAFIPS_NGTS_ISSUING_TEMPLATE
+            RequestPolicy   = $env:VENAFIPS_NGTS_ISSUING_TEMPLATE
             TrustClient     = $script:ngtsSession
             PassThru        = $true
             Wait            = $true
@@ -589,7 +589,7 @@ Describe 'NGTS Import Certificate' -Tags 'Functional', 'NGTS', 'Write' -Skip:$sk
         if ($env:VENAFIPS_NGTS_ISSUING_TEMPLATE) {
             $testName = New-TestName -Prefix 'venafips-ngts-imp'
             $result = New-TrustCertificate -CommonName "$testName.example.com" `
-                -IssuingTemplate $env:VENAFIPS_NGTS_ISSUING_TEMPLATE `
+                -RequestPolicy $env:VENAFIPS_NGTS_ISSUING_TEMPLATE `
                 -TrustClient $script:ngtsSession -ErrorAction SilentlyContinue
             if ($result) {
                 $script:importTestCertId = $result.certificateId
@@ -613,24 +613,24 @@ Describe 'NGTS Import Certificate' -Tags 'Functional', 'NGTS', 'Write' -Skip:$sk
     }
 }
 
-# ── Issuing Template Update ───────────────────────────────────────────────────
+# ── Request Policy Update ─────────────────────────────────────────────────────
 
-Describe 'NGTS Set Issuing Template' -Tags 'Functional', 'NGTS', 'Write' -Skip:$skipAll {
+Describe 'NGTS Set Request Policy' -Tags 'Functional', 'NGTS', 'Write' -Skip:$skipAll {
 
     BeforeAll {
         $script:ngtsSession = New-NgtsFunctionalSession
     }
 
-    It 'Should update an issuing template description' {
-        $all = Get-TrustIssuingTemplate -All -TrustClient $script:ngtsSession
-        if (-not $all) { Set-ItResult -Skipped -Because 'No issuing templates found'; return }
+    It 'Should update a request policy description' {
+        $all = Get-TrustRequestPolicy -All -TrustClient $script:ngtsSession
+        if (-not $all) { Set-ItResult -Skipped -Because 'No request policies found'; return }
         $first = @($all)[0]
         $originalDesc = $first.description
         $newDesc = "VenafiPS functional test - $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
-        { Set-TrustIssuingTemplate -IssuingTemplate $first.issuingTemplateId -Description $newDesc -TrustClient $script:ngtsSession } | Should -Not -Throw
+        { Set-TrustRequestPolicy -RequestPolicy $first.issuingTemplateId -Description $newDesc -TrustClient $script:ngtsSession } | Should -Not -Throw
 
         # restore original
-        Set-TrustIssuingTemplate -IssuingTemplate $first.issuingTemplateId -Description $originalDesc -TrustClient $script:ngtsSession -ErrorAction SilentlyContinue
+        Set-TrustRequestPolicy -RequestPolicy $first.issuingTemplateId -Description $originalDesc -TrustClient $script:ngtsSession -ErrorAction SilentlyContinue
     }
 }
 
@@ -645,7 +645,7 @@ Describe 'NGTS Remove Certificate' -Tags 'Functional', 'NGTS', 'Write' -Skip:$sk
         if ($env:VENAFIPS_NGTS_ISSUING_TEMPLATE) {
             $testName = New-TestName -Prefix 'venafips-ngts-rm'
             $result = New-TrustCertificate -CommonName "$testName.example.com" `
-                -IssuingTemplate $env:VENAFIPS_NGTS_ISSUING_TEMPLATE `
+                -RequestPolicy $env:VENAFIPS_NGTS_ISSUING_TEMPLATE `
                 -TrustClient $script:ngtsSession -ErrorAction SilentlyContinue
             if ($result) { $script:removeCertId = $result.certificateId }
         }
@@ -868,22 +868,22 @@ Describe 'NGTS Certificate Request Approval' -Tags 'Functional', 'NGTS', 'Write'
     }
 }
 
-# ── Issuing Template Remove ───────────────────────────────────────────────────
+# ── Request Policy Remove ─────────────────────────────────────────────────────
 
-Describe 'NGTS Remove Issuing Template' -Tags 'Functional', 'NGTS', 'Write' -Skip:$skipAll {
+Describe 'NGTS Remove Request Policy' -Tags 'Functional', 'NGTS', 'Write' -Skip:$skipAll {
 
     BeforeAll {
         $script:ngtsSession = New-NgtsFunctionalSession
         $script:testTemplateId = $null
     }
 
-    It 'Should remove an issuing template' {
+    It 'Should remove a request policy' {
         if (-not $env:VENAFIPS_NGTS_REMOVABLE_TEMPLATE) {
             Set-ItResult -Skipped -Because 'VENAFIPS_NGTS_REMOVABLE_TEMPLATE not set'
             return
         }
         $script:testTemplateId = $env:VENAFIPS_NGTS_REMOVABLE_TEMPLATE
-        { Remove-TrustIssuingTemplate -ID $script:testTemplateId -TrustClient $script:ngtsSession -Confirm:$false } | Should -Not -Throw
+        { Remove-TrustRequestPolicy -ID $script:testTemplateId -TrustClient $script:ngtsSession -Confirm:$false } | Should -Not -Throw
     }
 }
 

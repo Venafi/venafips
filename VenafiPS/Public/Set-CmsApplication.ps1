@@ -16,8 +16,8 @@ function Set-CmsApplication {
     .PARAMETER TeamOwner
     Associate a team as an owner of this application
 
-    .PARAMETER IssuingTemplate
-    Associate one or more issuing templates by ID or name
+    .PARAMETER RequestPolicy
+    Associate one or more request policies by ID or name
 
     .PARAMETER NoOverwrite
     Append to existing details as opposed to overwriting
@@ -51,7 +51,7 @@ function Set-CmsApplication {
     Append this team to the list of owners
 
     .EXAMPLE
-    Set-CmsApplication -ID 'MyApp' -IssuingTemplate 'Template1', 'Template2'
+    Set-CmsApplication -ID 'MyApp' -RequestPolicy 'Policy1', 'Policy2'
 
     Update the templates associated with application.  This will overwrite any existing templates configured.
     #>
@@ -72,7 +72,8 @@ function Set-CmsApplication {
         [string[]] $TeamOwner,
 
         [Parameter()]
-        [string[]] $IssuingTemplate,
+        [Alias('IssuingTemplate')]
+        [string[]] $RequestPolicy,
 
         [Parameter()]
         [switch] $NoOverwrite,
@@ -151,7 +152,7 @@ function Set-CmsApplication {
                 }
             }
 
-            'IssuingTemplate' {
+            'RequestPolicy' {
                 $newT = @{}
                 # grab existing templates as our starting point if we're not overwriting
                 # issuingTempate is of type PSNoteProperty so we need to iterate and add to hashtable
@@ -161,13 +162,13 @@ function Set-CmsApplication {
                     }
                 }
 
-                foreach ($template in $IssuingTemplate ) {
-                    $t = Get-TrustIssuingTemplate -IssuingTemplate $template
+                foreach ($template in $RequestPolicy ) {
+                    $t = Get-TrustRequestPolicy -RequestPolicy $template
                     if ( $t ) {
                         $newT[$t.name] = $t.issuingTemplateId
                     }
                     else {
-                        Write-Error "Issuing template $template does not exist"
+                        Write-Error "Request policy $template does not exist"
                     }
                 }
 

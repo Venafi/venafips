@@ -65,12 +65,12 @@ function Invoke-TrustCertificateAction {
 
     Associate a recovered certificate with an application.
 
-    .PARAMETER IssuingTemplate
-    Optional name or ID of an issuing template.
-    Only needed in circumstances where the issuing template can't be determined automatically.
+    .PARAMETER RequestPolicy
+    Optional name or ID of a request policy.
+    Only needed in circumstances where the request policy can't be determined automatically.
 
-    If not provided, get the issuing template from the original certificate request.  It might be this is available, but no longer valid for the application.  In this case, check how many templates the application has.  If only 1, use it, otherwise we can't continue.
-    If not available from the original certificate request, perform the same 1 template check against the application to find a suitable template.
+    If not provided, get the request policy from the original certificate request.  It might be this is available, but no longer valid for the application.  In this case, check how many request policies the application has.  If only 1, use it, otherwise we can't continue.
+    If not available from the original certificate request, perform the same check against the application to find a suitable request policy.
 
     Renew only.
 
@@ -118,7 +118,7 @@ function Invoke-TrustCertificateAction {
     Perform an action against 1 certificate overriding the application used for renewal.
 
     .EXAMPLE
-    Find-TrustCertificate -Version CURRENT -Issuer i1 | Invoke-TrustCertificateAction -Renew -IssuingTemplate 10f71a12-daf3-4737-b589-6a9dd1cc5a97
+    Find-TrustCertificate -Version CURRENT -Issuer i1 | Invoke-TrustCertificateAction -Renew -RequestPolicy 10f71a12-daf3-4737-b589-6a9dd1cc5a97
 
     Find all current certificates issued by i1 and renew them with a different template.
 
@@ -237,7 +237,8 @@ function Invoke-TrustCertificateAction {
 
         [Parameter(ParameterSetName = 'Renew')]
         [ValidateNotNullOrEmpty()]
-        [String] $IssuingTemplate,
+        [Alias('IssuingTemplate')]
+        [String] $RequestPolicy,
 
         [Parameter(ParameterSetName = 'Retire')]
         [Parameter(ParameterSetName = 'Recover')]
@@ -424,50 +425,50 @@ function Invoke-TrustCertificateAction {
                     $templateIdFromCurrentApp = $thisApp.issuingTemplate.issuingTemplateId
                 }
 
-                # to get the appropriate issuing template:
-                # 1. use the provided issuing template parameter
+                # to get the appropriate request policy:
+                # 1. use the provided request policy parameter
                 # 2. if not provided, check the certificate request for an issuingTemplateId
-                # 3. if not there, check the issuing templates for the application.  if just 1, use it, otherwise, throw an error
-                if ( $IssuingTemplate ) {
-                    $thisTemplateId = Get-TrustData -Type IssuingTemplate -InputObject $IssuingTemplate -FailOnNotFound
-                    Write-Verbose "Using provided issuing template $IssuingTemplate with id $thisTemplateId for renewal"
+                # 3. if not there, check the request policies for the application.  if just 1, use it, otherwise, throw an error
+                if ( $RequestPolicy ) {
+                    $thisTemplateId = Get-TrustData -Type RequestPolicy -InputObject $RequestPolicy -FailOnNotFound
+                    Write-Verbose "Using provided request policy $RequestPolicy with id $thisTemplateId for renewal"
                 }
                 elseif ($thisCertRequest) {
                     $thisTemplateId = $thisCertRequest.certificateIssuingTemplateId
-                    Write-Verbose "Using issuing template ID $thisTemplateId from prior certificate request for renewal"
+                    Write-Verbose "Using request policy ID $thisTemplateId from prior certificate request for renewal"
                 }
                 else {
 
                     switch ($thisApp.issuingTemplate.count) {
                         1 {
                             $thisTemplateId = $thisApp.issuingTemplate.issuingTemplateId
-                            Write-Verbose "Using issuing template ID $thisTemplateId, the only issuing template associated with the application, for renewal"
+                            Write-Verbose "Using request policy ID $thisTemplateId, the only request policy associated with the application, for renewal"
                         }
 
                         0 {
-                            $out.error = 'To renew a certificate, at least one issuing template must be associated with application {0}' -f $appForTemplates.name
+                            $out.error = 'To renew a certificate, at least one request policy must be associated with application {0}' -f $appForTemplates.name
                             return $out
                         }
 
                         Default {
-                            $out.error = 'Multiple issuing templates associated, {0}.  Only 1 issuing template can be renewed at a time.  Rerun Invoke-TrustCertificateAction and add ''-AdditionalParameter @{{''IssuingTemplate''=''issuing template id''}}'' and provide the actual id you would like to renew.' -f (($appForTemplates.issuingTemplate | ForEach-Object { '{0} ({1})' -f $_.name, $_.issuingTemplateId }) -join ',')
+                            $out.error = 'Multiple request policies associated, {0}.  Only 1 request policy can be renewed at a time.  Rerun Invoke-TrustCertificateAction and add ''-RequestPolicy RequestPolicyNameOrId'' with the request policy you would like to renew.' -f (($appForTemplates.issuingTemplate | ForEach-Object { '{0} ({1})' -f $_.name, $_.issuingTemplateId }) -join ',')
                             return $out
                         }
                     }
 
-                    throw 'An issuing template must be provided to renew a certificate.  Rerun Invoke-TrustCertificateAction and add ''-IssuingTemplate TemplateNameOrId'''
+                    throw 'A request policy must be provided to renew a certificate.  Rerun Invoke-TrustCertificateAction and add ''-RequestPolicy RequestPolicyNameOrId'''
                 }
 
-                # if the issuing template isn't valid for the app, and we have only 1 template currently available in the app, use it
+                # if the request policy isn't valid for the app, and we have only 1 request policy currently available in the app, use it
                 # otherwise we can't continue
                 if ( $thisTemplateId -notin $thisApp.issuingTemplate.issuingTemplateId ) {
                     Write-Verbose "Template $thisTemplateId is not associated with the application"
                     if ( $templateIdFromCurrentApp ) {
                         $thisTemplateId = $templateIdFromCurrentApp
-                        Write-Verbose "Using issuing template ID $thisTemplateId, the only issuing template associated with the application"
+                        Write-Verbose "Using request policy ID $thisTemplateId, the only request policy associated with the application"
                     }
                     else {
-                        $out.error = 'The issuing template provided or found was not associated with the application provided or found.  Please provide -Application and -IssuingTemplate that are associated with each other.'
+                        $out.error = 'The request policy provided or found was not associated with the application provided or found.  Please provide -Application and -RequestPolicy that are associated with each other.'
                         return $out
                     }
                 }

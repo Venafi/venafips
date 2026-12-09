@@ -15,8 +15,8 @@ function New-CmsApplication {
     .PARAMETER Description
     Application description
 
-    .PARAMETER IssuingTemplate
-    1 or more issuing template IDs or names to associate with the new application
+    .PARAMETER RequestPolicy
+    1 or more request policy IDs or names to associate with the new application
 
     .PARAMETER Fqdn
     Fully qualified domain names to assign to the application
@@ -44,7 +44,7 @@ function New-CmsApplication {
     Create a new application
 
     .EXAMPLE
-    New-CmsApplication -Name 'MyNewApp' -Owner '4ba1e64f-12ad-4a34-a0e2-bc4481a56f7d' -CertificateIssuingTemplate @{'9c9618e8-6b4c-4a1c-8c11-902c9b2676d3'=$null} -Description 'this app is awesome' -Fqdn 'me.com' -IPRange '1.2.3.4/24' -Port '443','9443'
+    New-CmsApplication -Name 'MyNewApp' -Owner '4ba1e64f-12ad-4a34-a0e2-bc4481a56f7d' -RequestPolicy '9c9618e8-6b4c-4a1c-8c11-902c9b2676d3' -Description 'this app is awesome' -Fqdn 'me.com' -IPRange '1.2.3.4/24' -Port '443','9443'
 
     Create a new application with optional details
 
@@ -72,7 +72,8 @@ function New-CmsApplication {
 
         [Parameter(ValueFromPipelineByPropertyName)]
         [ValidateNotNullOrEmpty()]
-        [string[]] $IssuingTemplate,
+        [Alias('IssuingTemplate')]
+        [string[]] $RequestPolicy,
 
         [Parameter(ParameterSetName = 'Fqdn', Mandatory, ValueFromPipelineByPropertyName)]
         [Parameter(ParameterSetName = 'FqdnIPRange', Mandatory, ValueFromPipelineByPropertyName)]
@@ -121,8 +122,8 @@ function New-CmsApplication {
         }
 
         $templateHash = @{}
-        foreach ($thisTemplateID in $IssuingTemplate) {
-            $thisTemplate = Get-TrustData -Type IssuingTemplate -InputObject $thisTemplateID -FailOnNotFound -Object
+        foreach ($thisTemplateID in $RequestPolicy) {
+            $thisTemplate = Get-TrustData -Type RequestPolicy -InputObject $thisTemplateID -FailOnNotFound -Object
             $templateHash.Add($thisTemplate.name, $thisTemplate.issuingTemplateId)
         }
     }
