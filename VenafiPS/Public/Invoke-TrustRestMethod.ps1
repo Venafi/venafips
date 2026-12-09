@@ -156,16 +156,12 @@ function Invoke-TrustRestMethod {
         $params.TimeoutSec = $TrustClient.TimeoutSec
     }
 
-    if ( $TrustClient.Platform -eq 'CM' ) {
-        if ( $UseDefaultCredential.IsPresent ) {
-            $params.Add('UseDefaultCredentials', $true)
-        }
-
-        if ( $null -ne $Certificate ) {
-            $params.Add('Certificate', $Certificate)
-        }
+    # only in the URL parameter set, used to get a CM token before a TrustClient exists
+    if ( $UseDefaultCredential.IsPresent ) {
+        $params.Add('UseDefaultCredentials', $true)
     }
-    else {
+
+    if ( $TrustClient.Platform -ne 'CM' ) {
 
         # switch the default uri root for VC and NGTS
 
