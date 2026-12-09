@@ -34,7 +34,19 @@ jobs:
         shell: pwsh
         run: |
           $newVersionString = '## ${{ env.venafips_new_version }}'
-          $releaseNotes = Get-Content -Path '${{ github.workspace }}/RELEASE.md' -Raw
+
+          # one file per change in release-notes/, named after its issue or pull request number, oldest first
+          $fragments = @(Get-ChildItem -Path '${{ github.workspace }}/release-notes' -Filter '*.md' -File -ErrorAction SilentlyContinue |
+            Where-Object Name -ne 'README.md' |
+            Sort-Object -Property @{ Expression = { $n = 0; if ([int]::TryParse($_.BaseName, [ref]$n)) { $n } else { [int]::MaxValue } } }, Name)
+
+          if ( -not $fragments ) {
+            throw 'No release notes found in release-notes/.  Add a file for each change before releasing.'
+          }
+
+          $releaseNotes = ($fragments | ForEach-Object { (Get-Content -Path $_.FullName -Raw).Trim() }) -join "`r`n"
+          $fragments | Remove-Item
+
           $changelog = Get-Content -Path '${{ github.workspace }}/CHANGELOG.md' -Raw
           Set-Content -Path '${{ github.workspace }}/CHANGELOG.md' -Value ($newVersionString + "`r`n" + $releaseNotes + "`r`n`r`n" + $changelog)
 
