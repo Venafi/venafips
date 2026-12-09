@@ -150,10 +150,10 @@ function New-TrustCertificate {
 
     .EXAMPLE
     $csr = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65 -PrivateKeyPassword 'myPassw0rd!'
-    New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -Csr $csr.Csr
+    New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -Csr $csr.Csr
 
     Generate a post-quantum ML-DSA key and CSR locally, so the private key never leaves this machine, and create a certificate with the CSR.
-    The issuing template and CA must allow the key algorithm.
+    The request policy and CA must allow the key algorithm.
 
     .LINK
     https://developer.venafi.com/tlsprotectcloud/reference/certificaterequests_create
