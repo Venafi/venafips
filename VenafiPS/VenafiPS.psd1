@@ -168,7 +168,7 @@ AliasesToExport = 'New-VenafiSession', 'Export-VcCertificate', 'Export-VcReport'
                'Rename-VdcObject', 'Revoke-VdcGrant', 'Set-VdcAttribute',
                'Set-VdcCredential', 'Set-VdcPermission',
                'Set-VdcWorkflowTicketStatus', 'Test-VdcIdentity', 'Test-VdcObject',
-               'Write-VdcLog'
+               'Write-VdcLog', 'New-CmCsr'
 
 # DSC resources to export from this module
 # DscResourcesToExport = @()

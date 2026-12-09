@@ -5,7 +5,9 @@ function New-TrustCsr {
 
     .DESCRIPTION
     Generate a key pair and PKCS#10 CSR on this machine so the private key never leaves it.
-    The CSR can be provided to New-TrustCertificate or New-CmCertificate with -Csr.
+    RSA, EC, ED25519, and the post-quantum ML-DSA and SLH-DSA keys are supported.
+    The CSR can be provided to New-TrustCertificate with -Csr.
+    For Certificate Manager, Self-Hosted, use the New-CmCsr alias and provide the CSR to New-CmCertificate with -Csr.
     A connection to a platform is not required.
     Works on PowerShell v5.1 and later.
 
@@ -45,12 +47,23 @@ function New-TrustCsr {
     Specify a key size for RSA keys.
     Valid values are: 2048, 3072, 4096
     The default is 2048.
-    Cannot be used with -KeyCurve.
+    Cannot be used with -KeyCurve or -Algorithm.
 
     .PARAMETER KeyCurve
     Specify the elliptic curve for key generation.
     Valid values are: P256, P384, P521, ED25519
-    Cannot be used with -KeySize.
+    Cannot be used with -KeySize or -Algorithm.
+
+    .PARAMETER Algorithm
+    Specify a post-quantum key algorithm.
+    Valid values are:
+        ML-DSA44, ML-DSA65, ML-DSA87 (FIPS 204)
+        SLH-DSA-SHA2-128s, SLH-DSA-SHA2-128f, SLH-DSA-SHA2-192s, SLH-DSA-SHA2-192f, SLH-DSA-SHA2-256s, SLH-DSA-SHA2-256f,
+        SLH-DSA-SHAKE-128s, SLH-DSA-SHAKE-128f, SLH-DSA-SHAKE-192s, SLH-DSA-SHAKE-192f, SLH-DSA-SHAKE-256s, SLH-DSA-SHAKE-256f (FIPS 205)
+    The CSR is signed with the pure, not pre-hash, form of the algorithm.
+    Composite keys, eg. ML-DSA65 with ECDSA P-256, are not supported.
+    The issuing template or policy, and the CA, must allow the algorithm.
+    Cannot be used with -KeySize or -KeyCurve.
 
     .PARAMETER PrivateKeyPassword
     Password to encrypt the private key with.
@@ -96,6 +109,22 @@ function New-TrustCsr {
 
     Create a 4096 bit RSA key and CSR and save them to ~/temp/app.mycert.com.key and ~/temp/app.mycert.com.csr
 
+    .EXAMPLE
+    New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
+
+    Create a post-quantum ML-DSA key and CSR
+
+    .EXAMPLE
+    New-TrustCsr -CommonName 'app.mycert.com' -Algorithm SLH-DSA-SHA2-128s -PrivateKeyPassword 'myPassw0rd!' -OutPath '~/temp'
+
+    Create a post-quantum SLH-DSA key, encrypted with a password, and CSR and save them to ~/temp
+
+    .EXAMPLE
+    $csr = New-CmCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
+    New-CmCertificate -Path '\ved\policy\folder' -Name 'app.mycert.com' -Csr $csr.Csr
+
+    Create a post-quantum key and CSR locally and request a certificate from Certificate Manager, Self-Hosted with it, using the New-CmCsr alias
+
     .LINK
     https://venafi.github.io/VenafiPS/functions/New-TrustCsr/
 
@@ -105,6 +134,7 @@ function New-TrustCsr {
     #>
 
     [CmdletBinding(DefaultParameterSetName = 'RSA', SupportsShouldProcess)]
+    [Alias('New-CmCsr')]
     [OutputType([pscustomobject])]
 
     param (
@@ -156,6 +186,12 @@ function New-TrustCsr {
         [Parameter(ParameterSetName = 'EC', Mandatory)]
         [ValidateSet('P256', 'P384', 'P521', 'ED25519')]
         [string] $KeyCurve,
+
+        [Parameter(ParameterSetName = 'PQC', Mandatory)]
+        [ValidateSet('ML-DSA44', 'ML-DSA65', 'ML-DSA87',
+            'SLH-DSA-SHA2-128s', 'SLH-DSA-SHA2-128f', 'SLH-DSA-SHA2-192s', 'SLH-DSA-SHA2-192f', 'SLH-DSA-SHA2-256s', 'SLH-DSA-SHA2-256f',
+            'SLH-DSA-SHAKE-128s', 'SLH-DSA-SHAKE-128f', 'SLH-DSA-SHAKE-192s', 'SLH-DSA-SHAKE-192f', 'SLH-DSA-SHAKE-256s', 'SLH-DSA-SHAKE-256f')]
+        [string] $Algorithm,
 
         [Parameter()]
         [ValidateScript(
@@ -219,6 +255,39 @@ function New-TrustCsr {
                 $generator.Init((New-Object "$bc.Crypto.Parameters.ECKeyGenerationParameters" -ArgumentList $curve.oid, $random))
                 $signatureAlgorithm = $curve.signature
             }
+        }
+
+        'PQC' {
+            $mlDsa = [Org.BouncyCastle.Crypto.Parameters.MLDsaParameters]
+            $slhDsa = [Org.BouncyCastle.Crypto.Parameters.SlhDsaParameters]
+            $parameterSet = @{
+                'ML-DSA44'           = $mlDsa::ml_dsa_44
+                'ML-DSA65'           = $mlDsa::ml_dsa_65
+                'ML-DSA87'           = $mlDsa::ml_dsa_87
+                'SLH-DSA-SHA2-128s'  = $slhDsa::slh_dsa_sha2_128s
+                'SLH-DSA-SHA2-128f'  = $slhDsa::slh_dsa_sha2_128f
+                'SLH-DSA-SHA2-192s'  = $slhDsa::slh_dsa_sha2_192s
+                'SLH-DSA-SHA2-192f'  = $slhDsa::slh_dsa_sha2_192f
+                'SLH-DSA-SHA2-256s'  = $slhDsa::slh_dsa_sha2_256s
+                'SLH-DSA-SHA2-256f'  = $slhDsa::slh_dsa_sha2_256f
+                'SLH-DSA-SHAKE-128s' = $slhDsa::slh_dsa_shake_128s
+                'SLH-DSA-SHAKE-128f' = $slhDsa::slh_dsa_shake_128f
+                'SLH-DSA-SHAKE-192s' = $slhDsa::slh_dsa_shake_192s
+                'SLH-DSA-SHAKE-192f' = $slhDsa::slh_dsa_shake_192f
+                'SLH-DSA-SHAKE-256s' = $slhDsa::slh_dsa_shake_256s
+                'SLH-DSA-SHAKE-256f' = $slhDsa::slh_dsa_shake_256f
+            }[$Algorithm]
+
+            if ( $parameterSet -is $mlDsa ) {
+                $generator = New-Object "$bc.Crypto.Generators.MLDsaKeyPairGenerator"
+                $generator.Init((New-Object "$bc.Crypto.Parameters.MLDsaKeyGenerationParameters" -ArgumentList $random, $parameterSet))
+            }
+            else {
+                $generator = New-Object "$bc.Crypto.Generators.SlhDsaKeyPairGenerator"
+                $generator.Init((New-Object "$bc.Crypto.Parameters.SlhDsaKeyGenerationParameters" -ArgumentList $random, $parameterSet))
+            }
+            # pure, not pre-hash, signature, eg. ML-DSA-65
+            $signatureAlgorithm = $parameterSet.Name
         }
     }
 
