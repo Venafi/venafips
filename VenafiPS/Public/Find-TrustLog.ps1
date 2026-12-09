@@ -39,6 +39,7 @@ function Find-TrustLog {
     Array of fields to order on.
     For each item in the array, you can provide a field name by itself; this will default to ascending.
     You can also provide a hashtable with the field name as the key and either asc or desc as the value.
+    If not provided, results are ordered by activityDate descending, newest first.
 
     .PARAMETER First
     Only retrieve this many records
@@ -153,7 +154,8 @@ function Find-TrustLog {
         First = $First
     }
 
-    if ( $Order ) { $params.Order = $Order }
+    # Default to newest first.  Certificate Manager, SaaS can time out with a 504 on unordered searches.
+    if ( $Order ) { $params.Order = $Order } else { $params.Order = @{'activityDate' = 'desc' } }
 
     if ( $PSCmdlet.ParameterSetName -eq 'AdvancedFilter' ) {
         $params.Filter = $Filter
@@ -171,8 +173,8 @@ function Find-TrustLog {
 
         # Add simple filters based on parameters
         switch ($PSBoundParameters.Keys) {
-            'Type' { $null = $newFilter.Add(@('activityType', 'IN', $Type)) }
-            'Name' { $null = $newFilter.Add(@('activityName', 'IN', $Name)) }
+            'EventType' { $null = $newFilter.Add(@('activityType', 'IN', $EventType)) }
+            'EventName' { $null = $newFilter.Add(@('activityName', 'IN', $EventName)) }
             'Message' { $null = $newFilter.Add(@('message', 'FIND', $Message)) }
             'Critical' { $null = $newFilter.Add(@('criticality', 'IN', @([int]$Critical.IsPresent))) }
             'DateFrom' { $null = $newFilter.Add(@('activityDate', 'GTE', $DateFrom)) }
