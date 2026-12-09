@@ -112,6 +112,13 @@ function New-CmCertificate {
     Create certificate using a CSR
 
     .EXAMPLE
+    $csr = New-CmCsr -CommonName 'mycert.com' -Algorithm ML-DSA65 -PrivateKeyPassword 'myPassw0rd!'
+    New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -Csr $csr.Csr
+
+    Generate a post-quantum ML-DSA key and CSR locally, so the private key never leaves this machine, and create a certificate with the CSR.
+    The policy and CA must allow the key algorithm.
+
+    .EXAMPLE
     New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -CustomField @{''=''}
     Create certificate and update custom fields
 

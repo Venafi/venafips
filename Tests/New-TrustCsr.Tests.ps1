@@ -79,6 +79,68 @@ Describe 'New-TrustCsr' -Tags 'Unit' {
         }
     }
 
+    Context 'Post-quantum' {
+
+        It 'Should create a valid <Algorithm> CSR' -TestCases @(
+            @{ Algorithm = 'ML-DSA44'; Oid = '2.16.840.1.101.3.4.3.17' }
+            @{ Algorithm = 'ML-DSA65'; Oid = '2.16.840.1.101.3.4.3.18' }
+            @{ Algorithm = 'ML-DSA87'; Oid = '2.16.840.1.101.3.4.3.19' }
+            @{ Algorithm = 'SLH-DSA-SHA2-128s'; Oid = '2.16.840.1.101.3.4.3.20' }
+            @{ Algorithm = 'SLH-DSA-SHA2-128f'; Oid = '2.16.840.1.101.3.4.3.21' }
+            @{ Algorithm = 'SLH-DSA-SHA2-192s'; Oid = '2.16.840.1.101.3.4.3.22' }
+            @{ Algorithm = 'SLH-DSA-SHA2-192f'; Oid = '2.16.840.1.101.3.4.3.23' }
+            @{ Algorithm = 'SLH-DSA-SHA2-256s'; Oid = '2.16.840.1.101.3.4.3.24' }
+            @{ Algorithm = 'SLH-DSA-SHA2-256f'; Oid = '2.16.840.1.101.3.4.3.25' }
+            @{ Algorithm = 'SLH-DSA-SHAKE-128s'; Oid = '2.16.840.1.101.3.4.3.26' }
+            @{ Algorithm = 'SLH-DSA-SHAKE-128f'; Oid = '2.16.840.1.101.3.4.3.27' }
+            @{ Algorithm = 'SLH-DSA-SHAKE-192s'; Oid = '2.16.840.1.101.3.4.3.28' }
+            @{ Algorithm = 'SLH-DSA-SHAKE-192f'; Oid = '2.16.840.1.101.3.4.3.29' }
+            @{ Algorithm = 'SLH-DSA-SHAKE-256s'; Oid = '2.16.840.1.101.3.4.3.30' }
+            @{ Algorithm = 'SLH-DSA-SHAKE-256f'; Oid = '2.16.840.1.101.3.4.3.31' }
+        ) {
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm $Algorithm
+
+            $csr = Read-TestCsr $result.Csr
+            $csr.Verify() | Should -BeTrue
+            $csr.SignatureAlgorithm.Algorithm.Id | Should -Be $Oid
+            $csr.GetCertificationRequestInfo().SubjectPublicKeyInfo.Algorithm.Algorithm.Id | Should -Be $Oid
+        }
+
+        It 'Should create a private key which matches the CSR' {
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
+            $key = [Org.BouncyCastle.Security.PrivateKeyFactory]::CreateKey((ConvertFrom-TestPem $result.PrivateKey))
+            $key.GetPublicKey().GetEncoded() | Should -Be (Read-TestCsr $result.Csr).GetPublicKey().GetEncoded()
+        }
+
+        It 'Should encrypt the private key' {
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm SLH-DSA-SHA2-128f -PrivateKeyPassword 'myPassw0rd!'
+            $epki = [Org.BouncyCastle.Asn1.Pkcs.EncryptedPrivateKeyInfo]::GetInstance((ConvertFrom-TestPem $result.PrivateKey))
+            $key = [Org.BouncyCastle.Security.PrivateKeyFactory]::DecryptKey('myPassw0rd!'.ToCharArray(), $epki)
+            $key.GetPublicKey().GetEncoded() | Should -Be (Read-TestCsr $result.Csr).GetPublicKey().GetEncoded()
+        }
+
+        It 'Should accept the algorithm in any case' {
+            $result = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm 'ml-dsa44'
+            (Read-TestCsr $result.Csr).SignatureAlgorithm.Algorithm.Id | Should -Be '2.16.840.1.101.3.4.3.17'
+        }
+
+        It 'Should not allow Algorithm with <Other>' -TestCases @(
+            @{ Other = 'KeySize'; Value = 2048 }
+            @{ Other = 'KeyCurve'; Value = 'P256' }
+        ) {
+            $params = @{ CommonName = 'app.mycert.com'; Algorithm = 'ML-DSA65'; $Other = $Value }
+            { New-TrustCsr @params } | Should -Throw
+        }
+    }
+
+    Context 'Alias' {
+
+        It 'Should be available as New-CmCsr' {
+            (Get-Alias -Name New-CmCsr).ResolvedCommandName | Should -Be 'New-TrustCsr'
+            (Get-Module VenafiPS).ExportedAliases.Keys | Should -Contain 'New-CmCsr'
+        }
+    }
+
     Context 'Subject' {
 
         It 'Should include all subject fields and escape special characters' {
