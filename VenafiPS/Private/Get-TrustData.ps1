@@ -373,6 +373,10 @@ function Get-TrustData {
                         # for the new graphql queries
                         $returnObject.id
                     }
+                    elseif ( $Type -eq 'RequestPolicy' ) {
+                        # the API still calls request policies issuing templates
+                        $returnObject.issuingTemplateId
+                    }
                     else {
                         $returnObject."$("$Type")id"
                     }

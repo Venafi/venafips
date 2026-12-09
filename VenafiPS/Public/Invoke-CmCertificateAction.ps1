@@ -20,6 +20,28 @@ function Invoke-CmCertificateAction {
     .PARAMETER Renew
     Requests immediate renewal for an existing certificate
 
+    .PARAMETER Algorithm
+    Renew with a new key algorithm, eg. to move to a post-quantum algorithm.
+    Provide the name, eg. ML-DSA65 or 'ECDSA P-256'; tab completion lists the algorithms the server supports.
+    The algorithm is set on the certificate before renewal.  If policy doesn't allow it, the server's reason is returned in Error and nothing is changed.
+    The CA must also support the algorithm; use -CertificateAuthorityPath to move to one that does.
+    Renew only, requires v25.1 or later.
+
+    .PARAMETER CertificateAuthorityPath
+    Renew with a different CA template, eg. one that issues post-quantum certificates.
+    The CA template is set on the certificate before renewal.
+    If policy locks the certificate's CA to a different template, nothing is changed and Error says which folder sets it.
+    Renew only.
+
+    .PARAMETER Wait
+    Wait for each renewal to finish and report the result, including errors from the CA.
+    Without -Wait, Success means the renewal was requested, not that a certificate was issued.
+    Renew only.
+
+    .PARAMETER TimeoutSec
+    The number of seconds to wait for each renewal with -Wait.  The default is 300.
+    Renew only.
+
     .PARAMETER Push
     Provisions the same certificate and private key to one or more devices or servers.
     The certificate must be associated with one or more Application objects.
@@ -56,6 +78,9 @@ function Invoke-CmCertificateAction {
         CertificateID - Certificate path
         Success - A value of true indicates that the action was successful
         Error - Indicates any errors that occurred. Not returned when Success is true
+    When renewing with -Algorithm or -CertificateAuthorityPath, also:
+        PreviousAlgorithm - The certificate's algorithm before the change
+        PreviousCertificateAuthorityPath - The certificate's CA template before the change
 
     .EXAMPLE
     Invoke-CmCertificateAction -Path '\VED\Policy\My folder\app.mycompany.com' -Revoke
@@ -81,6 +106,27 @@ function Invoke-CmCertificateAction {
     Invoke-CmCertificateAction -Path '\VED\Policy\My folder\app.mycompany.com' -Revoke -AdditionalParameter @{'Comments'='Key compromised'; 'Reason'='3'}
 
     Perform a revoke sending additional parameters.
+
+    .EXAMPLE
+    Find-CmCertificate -Algorithm 'ECDSA P-256', 'Ed25519' | Invoke-CmCertificateAction -Renew -Algorithm 'ECDSA P-384' -WhatIf
+
+    Show which P-256 and Ed25519 certificates would move to P-384, eg. where ML-DSA isn't supported yet.  Run again without -WhatIf to renew them.
+
+    .EXAMPLE
+    Find-CmCertificate -Path '\VED\Policy\Pilot' -Algorithm 'RSA 2048' | Invoke-CmCertificateAction -Renew -Algorithm ML-DSA87 -CertificateAuthorityPath '\VED\Policy\Administration\CAs\PQC CA' -WhatIf
+
+    Show which certificates would move from RSA 2048 to ML-DSA87 from a post-quantum CA.  Run again without -WhatIf to renew them.
+
+    .EXAMPLE
+    $results = Find-CmCertificate -Path '\VED\Policy\Pilot' -Algorithm 'RSA 2048' | Invoke-CmCertificateAction -Renew -Algorithm ML-DSA87 -CertificateAuthorityPath '\VED\Policy\Administration\CAs\PQC CA' -Wait -Confirm:$false
+    $results | Where-Object Success -eq $false
+
+    Move certificates to ML-DSA87 from a post-quantum CA, wait for each renewal, and list the ones that failed with the reason, eg. the CA rejecting the algorithm.
+
+    .EXAMPLE
+    $results | Where-Object Success | ForEach-Object { Invoke-CmCertificateAction -Path $_.Path -Renew -Algorithm $_.PreviousAlgorithm -CertificateAuthorityPath $_.PreviousCertificateAuthorityPath -Confirm:$false }
+
+    Move the certificates from the previous example back to their previous algorithm and CA.
 
     Comments: The details about why the certificate is being revoked. Be sure the comment length does not exceed the limitation from the CA. When accepting a revocation request, they may handle data outside their limits differently. For Entrust CA or EntrustPKI CA, the maximum character limit is 250.
 
@@ -130,6 +176,22 @@ function Invoke-CmCertificateAction {
         [Parameter(Mandatory, ParameterSetName = 'Renew')]
         [switch] $Renew,
 
+        [Parameter(ParameterSetName = 'Renew')]
+        [ValidateNotNullOrEmpty()]
+        [string] $Algorithm,
+
+        [Parameter(ParameterSetName = 'Renew')]
+        [ValidateNotNullOrEmpty()]
+        [Alias('CertificateAuthorityDN', 'CADN')]
+        [string] $CertificateAuthorityPath,
+
+        [Parameter(ParameterSetName = 'Renew')]
+        [switch] $Wait,
+
+        [Parameter(ParameterSetName = 'Renew')]
+        [ValidateRange(1, 86400)]
+        [int32] $TimeoutSec = 300,
+
         [Parameter(Mandatory, ParameterSetName = 'Push')]
         [switch] $Push,
 
@@ -156,6 +218,26 @@ function Invoke-CmCertificateAction {
     begin {
 
         $allCerts = [System.Collections.Generic.List[string]]::new()
+
+        # resolve once here as private functions aren't available in the parallel scriptblock
+        $algorithmId = $null
+        $migrateText = @()
+
+        if ( $Algorithm ) {
+            if ( $TrustClient.PlatformData.Version -lt [version]'25.1' ) {
+                throw [System.NotSupportedException]::new(('-Algorithm requires v25.1 or later; this server is v{0}' -f $TrustClient.PlatformData.Version))
+            }
+            $algorithmId = Resolve-CmAlgorithm -Algorithm $Algorithm
+            $migrateText += "algorithm $Algorithm"
+        }
+
+        if ( $CertificateAuthorityPath ) {
+            $CertificateAuthorityPath = ConvertTo-CmFullPath -Path $CertificateAuthorityPath
+            if ( -not (Test-CmObject -Path $CertificateAuthorityPath -ExistOnly -TrustClient $TrustClient) ) {
+                throw [System.ArgumentException]::new(("CA template '{0}' doesn't exist" -f $CertificateAuthorityPath), 'CertificateAuthorityPath')
+            }
+            $migrateText += "CA $CertificateAuthorityPath"
+        }
     }
 
     process {
@@ -166,6 +248,11 @@ function Invoke-CmCertificateAction {
             $addThis = $PSCmdlet.ShouldProcess($Path, ('{0} certificate' -f $PsCmdlet.ParameterSetName))
         }
 
+        if ( $migrateText ) {
+            # changing the algorithm or CA changes the certificate, so confirm
+            $addThis = $PSCmdlet.ShouldProcess($Path, ('Renew certificate with {0}' -f ($migrateText -join ' and ')))
+        }
+
         if ( $addThis ) { $allCerts.Add($Path) }
 
     }
@@ -174,6 +261,7 @@ function Invoke-CmCertificateAction {
 
         if ( $allCerts.Count -eq 0 ) { return }
         $action = $PsCmdlet.ParameterSetName
+        $doWait = $Wait.IsPresent
 
         $parallelParams = @{
             InputObject   = $allCerts
@@ -219,6 +307,60 @@ function Invoke-CmCertificateAction {
                     'Renew' {
                         $params.UriLeaf = 'Certificates/Renew'
                         $params.Body = @{CertificateDN = $thisCert }
+
+                        $newAlgorithmId = $using:algorithmId
+                        $newCa = $using:CertificateAuthorityPath
+
+                        if ( $newAlgorithmId -or $newCa ) {
+                            $returnObject | Add-Member -NotePropertyMembers @{
+                                PreviousAlgorithm                = $null
+                                PreviousCertificateAuthorityPath = $null
+                            }
+
+                            try {
+                                $caAttribute = (Get-CmAttribute -Path $thisCert -Attribute 'Certificate Authority' -TrustClient $using:TrustClient -ErrorAction Stop).Attribute |
+                                    Where-Object Name -eq 'Certificate Authority'
+                                $returnObject.PreviousCertificateAuthorityPath = $caAttribute.Value
+                                $returnObject.PreviousAlgorithm = (Invoke-TrustRestMethod -Method Post -UriLeaf 'algorithmselector/get' -Body @{ ObjectDN = $thisCert } -TrustClient $using:TrustClient).Selector.Algorithm
+
+                                # a locked policy value wins over one set on the certificate, without an error, so check before changing anything
+                                if ( $newCa -and $caAttribute.Locked -and $caAttribute.Value -ne $newCa ) {
+                                    throw ("The certificate's CA is locked by policy at {0} to {1}; change it there" -f $caAttribute.PolicyPath, $caAttribute.Value)
+                                }
+
+                                if ( $newAlgorithmId ) {
+                                    # the server refuses an algorithm policy doesn't allow, with the reason in Error
+                                    $commit = Invoke-TrustRestMethod -Method Post -UriLeaf 'algorithmselector/commit' -Body @{ ObjectDN = $thisCert; PKIXParameterSet = $newAlgorithmId } -TrustClient $using:TrustClient
+                                    if ( $commit.Error ) {
+                                        throw $commit.Error
+                                    }
+                                }
+
+                                if ( $newCa -and $caAttribute.Value -ne $newCa ) {
+                                    Set-CmAttribute -Path $thisCert -Attribute @{ 'Certificate Authority' = $newCa } -TrustClient $using:TrustClient -Confirm:$false
+                                }
+                            }
+                            catch {
+                                $performInvoke = $false
+                                $returnObject.Success = $false
+                                $returnObject.Error = "$_"
+                            }
+                        }
+
+                        if ( $performInvoke -and $using:doWait ) {
+                            # note the current certificate so we can tell when the renewed one is in place
+                            $dnToGuid = Invoke-TrustRestMethod -Method Post -UriLeaf 'config/DnToGuid' -Body @{ ObjectDN = $thisCert } -TrustClient $using:TrustClient
+                            if ( $dnToGuid.Result -ne 1 ) {
+                                $performInvoke = $false
+                                $returnObject.Success = $false
+                                $returnObject.Error = $dnToGuid.Error
+                            }
+                            else {
+                                # EscapeDataString, not System.Web, which isn't loaded on Windows PowerShell 5.1
+                                $certUriLeaf = 'certificates/{0}' -f [uri]::EscapeDataString(('{{{0}}}' -f $dnToGuid.Guid.Trim('{}')))
+                                $thumbprintBefore = (Invoke-TrustRestMethod -UriLeaf $certUriLeaf -TrustClient $using:TrustClient).CertificateDetails.Thumbprint
+                            }
+                        }
                     }
 
                     'Push' {
@@ -245,8 +387,9 @@ function Invoke-CmCertificateAction {
                     }
                 }
 
-                if ( $AdditionalParameter ) {
-                    $params.Body += $AdditionalParameter
+                # $using: so it's also sent when running in parallel
+                if ( $using:AdditionalParameter ) {
+                    $params.Body += $using:AdditionalParameter
                 }
 
                 if ( $performInvoke ) {
@@ -269,6 +412,33 @@ function Invoke-CmCertificateAction {
                         }
                         $returnObject.Success = $false
                         $returnObject.Error = $errorMessage
+                    }
+                }
+
+                if ( $action -eq 'Renew' -and $using:doWait -and $returnObject.Success ) {
+                    # renewal is asynchronous.  a CA error shows up in ProcessingDetails; WorkToDoTimeout would only report a timeout
+                    $deadline = (Get-Date).AddSeconds($using:TimeoutSec)
+                    $finished = $false
+                    $processing = $null
+
+                    while ( -not $finished -and (Get-Date) -lt $deadline ) {
+                        Start-Sleep -Seconds 5
+                        $current = Invoke-TrustRestMethod -UriLeaf $certUriLeaf -TrustClient $using:TrustClient
+                        $processing = $current.ProcessingDetails
+
+                        if ( $processing.InError ) {
+                            $finished = $true
+                            $returnObject.Success = $false
+                            $returnObject.Error = $processing.Status
+                        }
+                        elseif ( $current.CertificateDetails.Thumbprint -ne $thumbprintBefore -and -not $processing.Stage ) {
+                            $finished = $true
+                        }
+                    }
+
+                    if ( -not $finished ) {
+                        $returnObject.Success = $false
+                        $returnObject.Error = 'The renewal did not finish within {0} seconds.  Stage: {1}, status: {2}' -f $using:TimeoutSec, $processing.Stage, $processing.Status
                     }
                 }
 

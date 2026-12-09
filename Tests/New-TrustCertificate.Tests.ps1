@@ -177,6 +177,37 @@ Describe "New-TrustCertificate" -Tags 'Unit' {
                 $Body.csrAttributes.keyTypeParameters.keyCurve -eq 'P256'
             }
         }
+
+        It "Should send keyAlgorithm and not the template's RSA default when Algorithm provided" {
+            New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -Algorithm 'ML-DSA65' -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $Body.csrAttributes.keyAlgorithm.keyType -eq 'ML_DSA' -and
+                $Body.csrAttributes.keyAlgorithm.keyStrength -eq 65 -and
+                -not $Body.csrAttributes.ContainsKey('keyTypeParameters')
+            }
+        }
+
+        It "Should send keyTypeParameters for <Algorithm>" -TestCases @(
+            @{ Algorithm = 'ECDSA P-384'; KeyType = 'EC'; Property = 'keyCurve'; Value = 'P384' }
+            @{ Algorithm = 'ECDSA P-521'; KeyType = 'EC'; Property = 'keyCurve'; Value = 'P521' }
+            @{ Algorithm = 'RSA 3072'; KeyType = 'RSA'; Property = 'keyLength'; Value = 3072 }
+            @{ Algorithm = 'RSA 4096'; KeyType = 'RSA'; Property = 'keyLength'; Value = 4096 }
+        ) {
+            New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -Algorithm $Algorithm -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $Body.csrAttributes.keyTypeParameters.keyType -eq $KeyType -and
+                $Body.csrAttributes.keyTypeParameters.$Property -eq $Value -and
+                $Body.csrAttributes.keyTypeParameters.Count -eq 2 -and
+                -not $Body.csrAttributes.ContainsKey('keyAlgorithm')
+            }
+        }
+
+        It "Should not allow Algorithm with KeySize or KeyCurve" -TestCases @(
+            @{ Extra = @{ KeySize = 2048 } }
+            @{ Extra = @{ KeyCurve = 'P256' } }
+        ) {
+            { New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -Algorithm 'ML-DSA65' @Extra -Confirm:$false } | Should -Throw -ExpectedMessage '*-Algorithm with -KeySize or -KeyCurve*'
+        }
     }
 
     Context "SAN entries" {

@@ -255,6 +255,42 @@ Describe 'Invoke-TrustCertificateAction' -Tags 'Unit' {
                 $Body.validityPeriod -eq 'P365D'
             }
         }
+
+        It 'Should send keyAlgorithm when Algorithm is provided' {
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -Algorithm 'ML-DSA87' -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and
+                $Body.csrAttributes.keyAlgorithm.keyType -eq 'ML_DSA' -and
+                $Body.csrAttributes.keyAlgorithm.keyStrength -eq 87 -and
+                $Body.csrAttributes.commonName -eq 'test.example.com'
+            }
+        }
+
+        It 'Should send keyTypeParameters for <Algorithm>' -TestCases @(
+            @{ Algorithm = 'ECDSA P-384'; KeyType = 'EC'; Property = 'keyCurve'; Value = 'P384' }
+            @{ Algorithm = 'RSA 3072'; KeyType = 'RSA'; Property = 'keyLength'; Value = 3072 }
+        ) {
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -Algorithm $Algorithm -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and
+                $Body.csrAttributes.keyTypeParameters.keyType -eq $KeyType -and
+                $Body.csrAttributes.keyTypeParameters.$Property -eq $Value -and
+                -not $Body.csrAttributes.ContainsKey('keyAlgorithm')
+            }
+        }
+
+        It 'Should not send keyAlgorithm without Algorithm' {
+            Invoke-TrustCertificateAction -ID $testCertId -Renew -Confirm:$false
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 0 -ModuleName $ModuleName -ParameterFilter {
+                $UriLeaf -eq 'certificaterequests' -and $Body.csrAttributes.ContainsKey('keyAlgorithm')
+            }
+        }
+
+        It 'Should not renew with -WhatIf when Algorithm is provided' {
+            $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Algorithm 'ML-DSA65' -WhatIf
+            $result | Should -BeNullOrEmpty
+            Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 0 -ModuleName $ModuleName -ParameterFilter { $UriLeaf -eq 'certificaterequests' }
+        }
     }
 
     Context 'Revoke' {
@@ -356,5 +392,110 @@ Describe 'Invoke-TrustCertificateAction' -Tags 'Unit' {
             $result.success | Should -BeTrue
             $result.certificateId | Should -Be $testCertId
         }
+    }
+}
+
+Describe 'Invoke-TrustCertificateAction -Renew on NGTS' -Tags 'Unit' {
+
+    BeforeEach {
+        $ngtsClient = & (Get-Module $ModuleName) ([scriptblock]::Create('[TrustClient]::new()'))
+        $ngtsClient.Platform = 'NGTS'
+
+        # NGTS has no applications, on the certificate or the request
+        $ngtsCert = $mockCert.PSObject.Copy()
+        $ngtsCert.application = $null
+        $ngtsRequest = [pscustomobject]@{ id = $testCertRequestId; certificateIssuingTemplateId = $testTemplateId; status = 'ISSUED' }
+
+        Mock -CommandName 'Get-TrustCertificate' -MockWith { $ngtsCert } -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustData' -MockWith { $testTemplateId } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'RequestPolicy' }
+        Mock -CommandName 'Get-TrustData' -MockWith { throw 'applications should not be looked up on NGTS' } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'Application' }
+        Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -eq 'certificaterequests' } -MockWith { $mockRenewResponse } -ModuleName $ModuleName
+        Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -like 'certificaterequests/*' } -MockWith { $ngtsRequest } -ModuleName $ModuleName
+    }
+
+    It 'Should renew with the template from the original request and no application' {
+        $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Algorithm 'ECDSA P-384' -TrustClient $ngtsClient -Confirm:$false
+
+        $result.success | Should -BeTrue
+        Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -Exactly -ModuleName $ModuleName -ParameterFilter {
+            $UriLeaf -eq 'certificaterequests' -and
+            $Body.certificateIssuingTemplateId -eq $testTemplateId -and
+            -not $Body.ContainsKey('applicationId') -and
+            $Body.csrAttributes.keyTypeParameters.keyCurve -eq 'P384'
+        }
+    }
+
+    It 'Should use -RequestPolicy when provided' {
+        $otherTemplateId = '3e4a0355-70bf-4ffc-919f-fcfcd4d15e85'
+        Mock -CommandName 'Get-TrustData' -MockWith { $otherTemplateId } -ModuleName $ModuleName -ParameterFilter { $Type -eq 'RequestPolicy' }
+
+        $null = Invoke-TrustCertificateAction -ID $testCertId -Renew -RequestPolicy 'ngca' -TrustClient $ngtsClient -Confirm:$false
+
+        Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 1 -Exactly -ModuleName $ModuleName -ParameterFilter {
+            $UriLeaf -eq 'certificaterequests' -and $Body.certificateIssuingTemplateId -eq $otherTemplateId
+        }
+    }
+
+    It 'Should ask for -RequestPolicy when there is no original request' {
+        $ngtsCert.certificateRequestId = $null
+
+        $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -TrustClient $ngtsClient -Confirm:$false
+
+        $result.success | Should -BeFalse
+        $result.error | Should -BeLike '*add ''-RequestPolicy*'
+        Should -Invoke -CommandName 'Invoke-TrustRestMethod' -Times 0 -ModuleName $ModuleName -ParameterFilter { $UriLeaf -eq 'certificaterequests' }
+    }
+}
+
+Describe 'Invoke-TrustCertificateAction -Renew -Wait' -Tags 'Unit' {
+
+    BeforeEach {
+        $pending = [pscustomobject]@{ certificateRequests = @([pscustomobject]@{ id = $testCertRequestId; status = 'REQUESTED'; certificateIds = @() }) }
+
+        Mock -CommandName 'Start-Sleep' -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustCertificate' -MockWith { $mockCert } -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustData' -MockWith { $testAppId } -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustData' -ParameterFilter { $Type -eq 'Application' -and $Object } -MockWith { $mockApp } -ModuleName $ModuleName
+        Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -like 'certificaterequests/*' } -MockWith { $mockCertRequest } -ModuleName $ModuleName
+        Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -eq 'certificaterequests' } -MockWith { $pending } -ModuleName $ModuleName
+    }
+
+    It 'Should succeed with the new certificate when the renewal is issued' {
+        Mock -CommandName 'Get-TrustCertificateRequest' -MockWith { [pscustomobject]@{ id = $testCertRequestId; status = 'ISSUED'; certificateIds = @($newCertId) } } -ModuleName $ModuleName
+
+        $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Wait -Confirm:$false
+
+        $result.success | Should -BeTrue
+        $result.certificateID | Should -Be $newCertId
+    }
+
+    It "Should fail with the reason when the renewal doesn't issue" {
+        Mock -CommandName 'Get-TrustCertificateRequest' -MockWith { [pscustomobject]@{ id = $testCertRequestId; status = 'FAILED'; certificateIds = @(); errorInformation = @{ message = 'Microsoft ADCS denied the certificate request' } } } -ModuleName $ModuleName
+
+        $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Wait -Confirm:$false
+
+        $result.success | Should -BeFalse
+        $result.error | Should -Be 'Renewal FAILED: Microsoft ADCS denied the certificate request'
+        $result.renew.status | Should -Be 'FAILED'
+    }
+
+    It 'Should report the status when there is no error message' {
+        Mock -CommandName 'Get-TrustCertificateRequest' -MockWith { [pscustomobject]@{ id = $testCertRequestId; status = 'REJECTED_APPROVAL'; certificateIds = @() } } -ModuleName $ModuleName
+
+        $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Wait -Confirm:$false
+
+        $result.success | Should -BeFalse
+        $result.error | Should -Be 'Renewal REJECTED_APPROVAL'
+    }
+
+    It 'Should keep the result when the first response is already final' {
+        Mock -CommandName 'Invoke-TrustRestMethod' -ParameterFilter { $UriLeaf -eq 'certificaterequests' } -MockWith { $mockRenewResponse } -ModuleName $ModuleName
+        Mock -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName
+
+        $result = Invoke-TrustCertificateAction -ID $testCertId -Renew -Wait -Confirm:$false
+
+        $result.success | Should -BeTrue
+        $result.certificateID | Should -Be $newCertId
+        Should -Invoke -CommandName 'Get-TrustCertificateRequest' -ModuleName $ModuleName -Times 0
     }
 }
