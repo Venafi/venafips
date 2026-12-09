@@ -7,7 +7,8 @@ function New-TrustCertificate {
     Create certificate request from automated secure keypair details or CSR
 
     .PARAMETER Application
-    Application name or id to associate this certificate with, only applicable to CMSaaS, not NGTS.
+    Application name or id to associate this certificate with.
+    Required for CMSaaS.  NGTS does not use applications, so it is not needed and is ignored if provided.
     If providing the name, it is case sensitive and must be an exact match.  Tab completion is supported.
 
     .PARAMETER IssuingTemplate
@@ -264,13 +265,15 @@ function New-TrustCertificate {
 
         # if Application or IssuingTemplate are names or aliases, resolve to IDs
         # bypass for GUIDs to support token based auth which cannot access these APIs
-        if ( $Application ) {
-            if ( $TrustClient.Platform -eq 'CMS' ) {
-                $thisApp = Get-TrustData -Type Application -InputObject $Application -Object -FailOnNotFound
+        if ( $TrustClient.Platform -eq 'CMS' ) {
+            # CMSaaS rejects a certificate request without an application, so fail before any lookups
+            if ( -not $Application ) {
+                throw [System.ArgumentException]::new('-Application is required for Certificate Manager SaaS')
             }
-            else {
-                Write-Warning 'NGTS does not support Applications. The Application parameter is being ignored'
-            }
+            $thisApp = Get-TrustData -Type Application -InputObject $Application -Object -FailOnNotFound
+        }
+        elseif ( $Application ) {
+            Write-Warning 'NGTS does not support Applications. The Application parameter is being ignored'
         }
 
         $thisTemplate = Get-TrustData -Type IssuingTemplate -InputObject $IssuingTemplate -Object -FailOnNotFound
