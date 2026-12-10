@@ -180,9 +180,9 @@ nav:
       - Get-TrustCloudKeystore: functions/Get-TrustCloudKeystore.md
       - Get-TrustCloudProvider: functions/Get-TrustCloudProvider.md
       - Get-TrustConnector: functions/Get-TrustConnector.md
-      - Get-TrustIssuingTemplate: functions/Get-TrustIssuingTemplate.md
       - Get-TrustMachine: functions/Get-TrustMachine.md
       - Get-TrustMachineIdentity: functions/Get-TrustMachineIdentity.md
+      - Get-TrustRequestPolicy: functions/Get-TrustRequestPolicy.md
       - Get-TrustSatellite: functions/Get-TrustSatellite.md
       - Get-TrustSatelliteWorker: functions/Get-TrustSatelliteWorker.md
       - Get-TrustTag: functions/Get-TrustTag.md
@@ -203,9 +203,9 @@ nav:
       - Remove-TrustCloudKeystore: functions/Remove-TrustCloudKeystore.md
       - Remove-TrustCloudProvider: functions/Remove-TrustCloudProvider.md
       - Remove-TrustConnector: functions/Remove-TrustConnector.md
-      - Remove-TrustIssuingTemplate: functions/Remove-TrustIssuingTemplate.md
       - Remove-TrustMachine: functions/Remove-TrustMachine.md
       - Remove-TrustMachineIdentity: functions/Remove-TrustMachineIdentity.md
+      - Remove-TrustRequestPolicy: functions/Remove-TrustRequestPolicy.md
       - Remove-TrustSatelliteWorker: functions/Remove-TrustSatelliteWorker.md
       - Remove-TrustTag: functions/Remove-TrustTag.md
       - Remove-TrustWebhook: functions/Remove-TrustWebhook.md
@@ -213,9 +213,9 @@ nav:
       - Set-TrustCertificateRequest: functions/Set-TrustCertificateRequest.md
       - Set-TrustCloudProvider: functions/Set-TrustCloudProvider.md
       - Set-TrustConnector: functions/Set-TrustConnector.md
-      - Set-TrustIssuingTemplate: functions/Set-TrustIssuingTemplate.md
       - Set-TrustMachine: functions/Set-TrustMachine.md
       - Set-TrustMachineIdentity: functions/Set-TrustMachineIdentity.md
+      - Set-TrustRequestPolicy: functions/Set-TrustRequestPolicy.md
     - Certificate Manager SaaS only:
       - Add-CmsTeamMember: functions/Add-CmsTeamMember.md
       - Add-CmsTeamOwner: functions/Add-CmsTeamOwner.md

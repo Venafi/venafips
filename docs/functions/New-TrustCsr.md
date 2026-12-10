@@ -21,9 +21,19 @@ New-TrustCsr -CommonName <String> [-Organization <String>] [-OrganizationalUnit 
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
+### PQC
+```
+New-TrustCsr -CommonName <String> [-Organization <String>] [-OrganizationalUnit <String[]>] [-City <String>]
+ [-State <String>] [-Country <String>] [-SanDns <String[]>] [-SanIP <String[]>] [-SanUri <String[]>]
+ [-SanEmail <String[]>] -Algorithm <String> [-PrivateKeyPassword <PSObject>] [-OutPath <String>] [-PassThru]
+ [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+```
+
 ## DESCRIPTION
 Generate a key pair and PKCS#10 CSR on this machine so the private key never leaves it.
-The CSR can be provided to New-TrustCertificate or New-CmCertificate with -Csr.
+RSA, EC, ED25519, and the post-quantum ML-DSA and SLH-DSA keys are supported.
+The CSR can be provided to New-TrustCertificate with -Csr.
+For Certificate Manager, Self-Hosted, use the New-CmCsr alias and provide the CSR to New-CmCertificate with -Csr.
 A connection to a platform is not required.
 Works on PowerShell v5.1 and later.
 
@@ -39,7 +49,7 @@ Create a 2048 bit RSA key and CSR
 ### EXAMPLE 2
 ```
 $csr = New-TrustCsr -CommonName 'app.mycert.com' -KeyCurve P256 -PrivateKeyPassword 'myPassw0rd!'
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -Csr $csr.Csr
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -Csr $csr.Csr
 ```
 
 Create an EC key encrypted with a password and request a certificate with the CSR
@@ -57,6 +67,28 @@ New-TrustCsr -CommonName 'app.mycert.com' -KeySize 4096 -OutPath '~/temp'
 ```
 
 Create a 4096 bit RSA key and CSR and save them to ~/temp/app.mycert.com.key and ~/temp/app.mycert.com.csr
+
+### EXAMPLE 5
+```
+New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
+```
+
+Create a post-quantum ML-DSA key and CSR
+
+### EXAMPLE 6
+```
+New-TrustCsr -CommonName 'app.mycert.com' -Algorithm SLH-DSA-SHA2-128s -PrivateKeyPassword 'myPassw0rd!' -OutPath '~/temp'
+```
+
+Create a post-quantum SLH-DSA key, encrypted with a password, and CSR and save them to ~/temp
+
+### EXAMPLE 7
+```
+$csr = New-CmCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65
+New-CmCertificate -Path '\ved\policy\folder' -Name 'app.mycert.com' -Csr $csr.Csr
+```
+
+Create a post-quantum key and CSR locally and request a certificate from Certificate Manager, Self-Hosted with it, using the New-CmCsr alias
 
 ## PARAMETERS
 
@@ -216,7 +248,7 @@ Accept wildcard characters: False
 Specify a key size for RSA keys.
 Valid values are: 2048, 3072, 4096
 The default is 2048.
-Cannot be used with -KeyCurve.
+Cannot be used with -KeyCurve or -Algorithm.
 
 ```yaml
 Type: Int32
@@ -233,11 +265,35 @@ Accept wildcard characters: False
 ### -KeyCurve
 Specify the elliptic curve for key generation.
 Valid values are: P256, P384, P521, ED25519
-Cannot be used with -KeySize.
+Cannot be used with -KeySize or -Algorithm.
 
 ```yaml
 Type: String
 Parameter Sets: EC
+Aliases:
+
+Required: True
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Algorithm
+Specify a post-quantum key algorithm.
+Valid values are:
+    ML-DSA44, ML-DSA65, ML-DSA87 (FIPS 204)
+    SLH-DSA-SHA2-128s, SLH-DSA-SHA2-128f, SLH-DSA-SHA2-192s, SLH-DSA-SHA2-192f, SLH-DSA-SHA2-256s, SLH-DSA-SHA2-256f,
+    SLH-DSA-SHAKE-128s, SLH-DSA-SHAKE-128f, SLH-DSA-SHAKE-192s, SLH-DSA-SHAKE-192f, SLH-DSA-SHAKE-256s, SLH-DSA-SHAKE-256f (FIPS 205)
+The CSR is signed with the pure, not pre-hash, form of the algorithm.
+Composite keys, eg.
+ML-DSA65 with ECDSA P-256, are not supported.
+The request policy, or the Certificate Manager, Self-Hosted policy folder, and the CA must allow the algorithm.
+Cannot be used with -KeySize or -KeyCurve.
+
+```yaml
+Type: String
+Parameter Sets: PQC
 Aliases:
 
 Required: True

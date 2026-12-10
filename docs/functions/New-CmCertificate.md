@@ -54,29 +54,38 @@ Create certificate using a CSR
 
 ### EXAMPLE 5
 ```
+$csr = New-CmCsr -CommonName 'mycert.com' -Algorithm ML-DSA65 -PrivateKeyPassword 'myPassw0rd!'
+New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -Csr $csr.Csr
+```
+
+Generate a post-quantum ML-DSA key and CSR locally, so the private key never leaves this machine, and create a certificate with the CSR.
+The policy and CA must allow the key algorithm.
+
+### EXAMPLE 6
+```
 New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -CustomField @{''=''}
 Create certificate and update custom fields
 ```
 
-### EXAMPLE 6
+### EXAMPLE 7
 ```
 New-CmCertificate -Path '\ved\policy\folder' -CommonName 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -PassThru
 Create certificate using common name.  Return the created object.
 ```
 
-### EXAMPLE 7
+### EXAMPLE 8
 ```
 New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -SubjectAltName @{'Email'='me@x.com'},@{'IPAddress'='1.2.3.4'}
 Create certificate including subject alternate names
 ```
 
-### EXAMPLE 8
+### EXAMPLE 9
 ```
 New-CmCertificate -Path '\ved\policy\folder' -Name 'mycert.com' -Device @{'PolicyDN'=$DevicePath; 'ObjectName'='MyDevice'; 'Host'='1.2.3.4'} -Application @{'DeviceName'='MyDevice'; 'ObjectName'='BasicApp'; 'DriverName'='appbasic'}
 Create a new certificate with associated device and app objects
 ```
 
-### EXAMPLE 9
+### EXAMPLE 10
 ```
 New-CmCertificate -Path '\ved\policy\certs' -Name 'www.barron.com' -CertificateAuthorityPath '\ved\policy\CA Templates\my template' -TimeoutSec 30 -PassThru | Export-CmCertificate -PKCS12 -PrivateKeyPassword 'mySecretPassword!'
 ```

@@ -1,39 +1,39 @@
-# Set-TrustIssuingTemplate
+# Set-TrustRequestPolicy
 
 ## SYNOPSIS
-Update an existing issuing template
+Update an existing request policy
 
 ## SYNTAX
 
 ### Base (Default)
 ```
-Set-TrustIssuingTemplate -IssuingTemplate <String> [-Name <String>] [-Description <String>] [-PassThru]
+Set-TrustRequestPolicy -RequestPolicy <String> [-Name <String>] [-Description <String>] [-PassThru]
  [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### CA
 ```
-Set-TrustIssuingTemplate -IssuingTemplate <String> [-Name <String>] [-Description <String>]
+Set-TrustRequestPolicy -RequestPolicy <String> [-Name <String>] [-Description <String>]
  -CertificateAuthority <String> -ProductOption <String> [-PassThru] [-TrustClient <TrustClient>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Update details of existing issuing templates.
+Update details of existing request policies.
 Additional properties will be available in the future.
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```
-Set-TrustIssuingTemplate -IssuingTemplate 'DigiCert' -Name 'ThisNameIsBetter'
+Set-TrustRequestPolicy -RequestPolicy 'DigiCert' -Name 'ThisNameIsBetter'
 ```
 
-Rename an existing issuing template
+Rename an existing request policy
 
 ### EXAMPLE 2
 ```
-Set-TrustIssuingTemplate -IssuingTemplate 'MyTemplate' -CertificateAuthority 'GreatCA' -ProductOption 'BestOption'
+Set-TrustRequestPolicy -RequestPolicy 'MyPolicy' -CertificateAuthority 'GreatCA' -ProductOption 'BestOption'
 ```
 
 Change the certificate authority and product option associated with this template. 
@@ -41,28 +41,28 @@ This will update all certificate requests using this template to use the new CA 
 
 ### EXAMPLE 3
 ```
-Set-TrustIssuingTemplate -IssuingTemplate 'MyTemplate' -Description 'Updated description'
+Set-TrustRequestPolicy -RequestPolicy 'MyPolicy' -Description 'Updated description'
 ```
 
 Update the description for this template
 
 ### EXAMPLE 4
 ```
-Get-TrustIssuingTemplate -All -CA 'OldCA' | Set-TrustIssuingTemplate -CertificateAuthority 'newCA' -ProductOption 'NewOption'
+Get-TrustRequestPolicy -All -CA 'OldCA' | Set-TrustRequestPolicy -CertificateAuthority 'newCA' -ProductOption 'NewOption'
 ```
 
 Update all templates using a specific CA to use a new CA and product option
 
 ## PARAMETERS
 
-### -IssuingTemplate
-The issuing template to update. 
+### -RequestPolicy
+The request policy to update. 
 Specify either ID or name.
 
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases: issuingTemplateId
+Aliases: IssuingTemplate, issuingTemplateId
 
 Required: True
 Position: Named
@@ -72,7 +72,7 @@ Accept wildcard characters: False
 ```
 
 ### -Name
-Provide a new name for the issuing template if you wish to change it.
+Provide a new name for the request policy if you wish to change it.
 
 ```yaml
 Type: String
@@ -87,7 +87,7 @@ Accept wildcard characters: False
 ```
 
 ### -Description
-Provide a new description for the issuing template if you wish to change it.
+Provide a new description for the request policy if you wish to change it.
 
 ```yaml
 Type: String

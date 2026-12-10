@@ -28,8 +28,9 @@ Invoke-TrustCertificateAction -ID <Guid> [-Recover] [-Application <String>] [-Ba
 ### Renew
 ```
 Invoke-TrustCertificateAction -ID <Guid> [-Renew] [-Provision] [-Application <String>]
- [-IssuingTemplate <String>] [-Tag <String[]>] [-Wait] [-Force] [-AdditionalParameters <Hashtable>]
- [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-RequestPolicy <String>] [-Tag <String[]>] [-Algorithm <String>] [-Wait] [-Force]
+ [-AdditionalParameters <Hashtable>] [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>]
+ [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Validate
@@ -73,19 +74,35 @@ Perform an action against 1 certificate overriding the application used for rene
 
 ### EXAMPLE 3
 ```
-Find-TrustCertificate -Version CURRENT -Issuer i1 | Invoke-TrustCertificateAction -Renew -IssuingTemplate 10f71a12-daf3-4737-b589-6a9dd1cc5a97
+Find-TrustCertificate -Version CURRENT -Issuer i1 | Invoke-TrustCertificateAction -Renew -RequestPolicy 10f71a12-daf3-4737-b589-6a9dd1cc5a97
 ```
 
 Find all current certificates issued by i1 and renew them with a different template.
 
 ### EXAMPLE 4
 ```
+Find-TrustCertificate -Filter @('AND', @('keyCurve', 'EQ', 'P256'), @('versionType', 'EQ', 'CURRENT')) | Invoke-TrustCertificateAction -Renew -Algorithm 'ECDSA P-384' -WhatIf
+```
+
+Show which P-256 certificates would be renewed with a P-384 key. 
+Run again without -WhatIf to renew them.
+
+### EXAMPLE 5
+```
+Find-TrustCertificate -Version CURRENT -Issuer i1 | Invoke-TrustCertificateAction -Renew -RequestPolicy 'PQC' -Algorithm ML-DSA65 -WhatIf
+```
+
+Show which certificates would be renewed with an ML-DSA-65 key from the request policy 'PQC'. 
+Run again without -WhatIf to renew them.
+
+### EXAMPLE 6
+```
 Find-TrustCertificate -Version CURRENT -Name 'mycert' | Invoke-TrustCertificateAction -Renew -Wait
 ```
 
 Renew a certificate and wait for it to finish, either success or failure, before returning.
 
-### EXAMPLE 5
+### EXAMPLE 7
 ```
 Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Renew -Tag 'tag1','tag2:value'
 ```
@@ -94,7 +111,7 @@ Renew a certificate and assign 1 or more tags to the new certificate.
 Without -Tag, the tags from the original certificate request are kept.
 This can be helpful if an Issuer takes a bit to enroll the certificate.
 
-### EXAMPLE 6
+### EXAMPLE 8
 ```
 Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Renew -Force
 ```
@@ -102,7 +119,7 @@ Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Renew 
 Renewals can only support 1 CN assigned to a certificate. 
 To force this function to renew and automatically select the first CN, use -Force.
 
-### EXAMPLE 7
+### EXAMPLE 9
 ```
 Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete
 ```
@@ -110,7 +127,7 @@ Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete
 Delete a certificate. 
 As only retired certificates can be deleted, it will be retired first.
 
-### EXAMPLE 8
+### EXAMPLE 10
 ```
 Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete -Confirm:$false
 ```
@@ -118,21 +135,21 @@ Invoke-TrustCertificateAction -ID '3699b03e-ff62-4772-960d-82e53c34bf60' -Delete
 Perform an action bypassing the confirmation prompt. 
 Only applicable to Delete.
 
-### EXAMPLE 9
+### EXAMPLE 11
 ```
 Find-TrustCertificate -Status RETIRED | Invoke-TrustCertificateAction -Delete -BatchSize 100
 ```
 
 Search for all retired certificates and delete them using a non default batch size of 100
 
-### EXAMPLE 10
+### EXAMPLE 12
 ```
 Find-TrustCertificate -Version CURRENT -Name 'mycert' | Invoke-TrustCertificateAction -CloudKeystore
 ```
 
 Provision the certificate to a cloud keystore
 
-### EXAMPLE 11
+### EXAMPLE 13
 ```
 Invoke-TrustCertificateAction -Provision -MachineIdentity '3f4d8db9-6f83-4c9b-9a53-6f8e2a9d6d2b'
 ```
@@ -363,22 +380,22 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IssuingTemplate
-Optional name or ID of an issuing template.
-Only needed in circumstances where the issuing template can't be determined automatically.
+### -RequestPolicy
+Optional name or ID of a request policy.
+Only needed in circumstances where the request policy can't be determined automatically.
 
-If not provided, get the issuing template from the original certificate request. 
+If not provided, get the request policy from the original certificate request. 
 It might be this is available, but no longer valid for the application. 
-In this case, check how many templates the application has. 
+In this case, check how many request policies the application has. 
 If only 1, use it, otherwise we can't continue.
-If not available from the original certificate request, perform the same 1 template check against the application to find a suitable template.
+If not available from the original certificate request, perform the same check against the application to find a suitable request policy.
 
 Renew only.
 
 ```yaml
 Type: String
 Parameter Sets: Renew
-Aliases:
+Aliases: IssuingTemplate
 
 Required: False
 Position: Named
@@ -413,6 +430,26 @@ Renew only.
 
 ```yaml
 Type: String[]
+Parameter Sets: Renew
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Algorithm
+Renew with a new key algorithm, eg.
+post-quantum ML-DSA65, or 'ECDSA P-384' or 'RSA 3072' to move off P-256 where ML-DSA isn't available yet.
+Valid values are: 'RSA 3072', 'RSA 4096', 'ECDSA P-384', 'ECDSA P-521', ML-DSA44, ML-DSA65, ML-DSA87
+Use with -RequestPolicy to move to a request policy whose CA issues the algorithm.
+The request policy and its CA must allow the algorithm and keys generated by Venafi; otherwise the request is rejected and the reason is returned in error.
+Renew only.
+
+```yaml
+Type: String
 Parameter Sets: Renew
 Aliases:
 

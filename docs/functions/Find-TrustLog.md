@@ -212,6 +212,7 @@ Accept wildcard characters: False
 Array of fields to order on.
 For each item in the array, you can provide a field name by itself; this will default to ascending.
 You can also provide a hashtable with the field name as the key and either asc or desc as the value.
+If not provided, results are ordered by activityDate descending, newest first.
 
 ```yaml
 Type: PSObject[]

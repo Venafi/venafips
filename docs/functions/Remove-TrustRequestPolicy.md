@@ -1,36 +1,36 @@
-# Remove-TrustIssuingTemplate
+# Remove-TrustRequestPolicy
 
 ## SYNOPSIS
-Remove a issuing template
+Remove a request policy
 
 ## SYNTAX
 
 ```
-Remove-TrustIssuingTemplate [-ID] <String> [[-ThrottleLimit] <Int32>] [[-TrustClient] <TrustClient>]
+Remove-TrustRequestPolicy [-ID] <String> [[-ThrottleLimit] <Int32>] [[-TrustClient] <TrustClient>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Remove a issuing template from Certificate Manager, SaaS
+Remove a request policy from Certificate Manager, SaaS
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```
-Remove-TrustIssuingTemplate -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
-Remove a issuing template
+Remove-TrustRequestPolicy -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
+Remove a request policy
 ```
 
 ### EXAMPLE 2
 ```
-Remove-TrustIssuingTemplate -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2' -Confirm:$false
-Remove a issuing template bypassing the confirmation prompt
+Remove-TrustRequestPolicy -ID 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2' -Confirm:$false
+Remove a request policy bypassing the confirmation prompt
 ```
 
 ## PARAMETERS
 
 ### -ID
-Issuing template ID, this is the guid/uuid
+Request policy ID, this is the guid/uuid
 
 ```yaml
 Type: String

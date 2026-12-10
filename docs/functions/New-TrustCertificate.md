@@ -7,16 +7,17 @@ Create certificate request
 
 ### ASK (Default)
 ```
-New-TrustCertificate -CommonName <String> [-Application <String>] -IssuingTemplate <String>
+New-TrustCertificate -CommonName <String> [-Application <String>] -RequestPolicy <String>
  [-Organization <String>] [-OrganizationalUnit <String[]>] [-City <String>] [-State <String>]
- [-Country <String>] [-KeySize <Int32>] [-KeyCurve <String>] [-SanDns <String[]>] [-SanIP <String[]>]
- [-SanUri <String[]>] [-SanEmail <String[]>] [-ValidUntil <DateTime>] [-Tag <String[]>] [-Wait] [-PassThru]
- [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
+ [-Country <String>] [-KeySize <Int32>] [-KeyCurve <String>] [-Algorithm <String>] [-SanDns <String[]>]
+ [-SanIP <String[]>] [-SanUri <String[]>] [-SanEmail <String[]>] [-ValidUntil <DateTime>] [-Tag <String[]>]
+ [-Wait] [-PassThru] [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
+ [<CommonParameters>]
 ```
 
 ### CSR
 ```
-New-TrustCertificate -Csr <String> [-Application <String>] -IssuingTemplate <String> [-SanDns <String[]>]
+New-TrustCertificate -Csr <String> [-Application <String>] -RequestPolicy <String> [-SanDns <String[]>]
  [-ValidUntil <DateTime>] [-Tag <String[]>] [-OverwriteSan] [-Wait] [-PassThru] [-TrustClient <TrustClient>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
@@ -28,28 +29,28 @@ Create certificate request from automated secure keypair details or CSR
 
 ### EXAMPLE 1
 ```
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com'
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com'
 ```
 
 Create certificate
 
 ### EXAMPLE 2
 ```
-New-TrustCertificate -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com'
+New-TrustCertificate -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com'
 ```
 
 Create certificate with NGTS, no Application needed
 
 ### EXAMPLE 3
 ```
-New-TrustCertificate -Application 'ff23962b-661c-4a83-964b-d86855f1bb93' -IssuingTemplate '2e4a0355-70bf-4ffc-919f-fcfcd4d15e84' -CommonName 'app.mycert.com'
+New-TrustCertificate -Application 'ff23962b-661c-4a83-964b-d86855f1bb93' -RequestPolicy '2e4a0355-70bf-4ffc-919f-fcfcd4d15e84' -CommonName 'app.mycert.com'
 ```
 
 Create certificate bypassing application and template name resolution, needed for token based authentication which does not have access to these APIs.
 
 ### EXAMPLE 4
 ```
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Tag 'tag1','tag2:value'
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -Tag 'tag1','tag2:value'
 ```
 
 Create certificate and associate 1 or more tags
@@ -64,28 +65,28 @@ This only works when only 1 template is associated with an application.
 
 ### EXAMPLE 6
 ```
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanIP '1.2.3.4'
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -SanIP '1.2.3.4'
 ```
 
 Create certificate with optional SAN data
 
 ### EXAMPLE 7
 ```
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -ValidUntil (Get-Date).AddMonths(6)
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -ValidUntil (Get-Date).AddMonths(6)
 ```
 
 Create certificate with specific validity
 
 ### EXAMPLE 8
 ```
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -PassThru
 ```
 
 Create certificate and return the created object
 
 ### EXAMPLE 9
 ```
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -PassThru
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -CommonName 'app.mycert.com' -Wait -PassThru
 ```
 
 Create certificate and wait for it to reach a terminal state before returning the result.
@@ -93,10 +94,26 @@ The cmdlet will poll the certificate request status until it has been issued or 
 
 ### EXAMPLE 10
 ```
-New-TrustCertificate -Application 'MyApp' -IssuingTemplate 'MSCA - 1 year' -Csr "-----BEGIN CERTIFICATE REQUEST-----\nMIICYzCCAUsCAQAwHj....BoiNIqtVQxFsfT+\n-----END CERTIFICATE REQUEST-----\n"
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -Csr "-----BEGIN CERTIFICATE REQUEST-----\nMIICYzCCAUsCAQAwHj....BoiNIqtVQxFsfT+\n-----END CERTIFICATE REQUEST-----\n"
 ```
 
 Create certificate by providing a CSR
+
+### EXAMPLE 11
+```
+$csr = New-TrustCsr -CommonName 'app.mycert.com' -Algorithm ML-DSA65 -PrivateKeyPassword 'myPassw0rd!'
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'MSCA - 1 year' -Csr $csr.Csr
+```
+
+Generate a post-quantum ML-DSA key and CSR locally, so the private key never leaves this machine, and create a certificate with the CSR.
+The request policy and CA must allow the key algorithm.
+
+### EXAMPLE 12
+```
+New-TrustCertificate -Application 'MyApp' -RequestPolicy 'PQC' -CommonName 'app.mycert.com' -Algorithm ML-DSA65
+```
+
+Create a certificate with a post-quantum ML-DSA-65 key generated by Venafi
 
 ## PARAMETERS
 
@@ -117,7 +134,7 @@ Accept wildcard characters: False
 ```
 
 ### -Csr
-CSR in PKCS#10 format which conforms to the rules of the issuing template
+CSR in PKCS#10 format which conforms to the rules of the request policy
 
 ```yaml
 Type: String
@@ -132,7 +149,9 @@ Accept wildcard characters: False
 ```
 
 ### -Application
-Application name or id to associate this certificate with, only applicable to CMSaaS, not NGTS.
+Application name or id to associate this certificate with.
+Required for CMSaaS. 
+NGTS does not use applications, so it is not needed and is ignored if provided.
 If providing the name, it is case sensitive and must be an exact match. 
 Tab completion is supported.
 
@@ -148,8 +167,8 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IssuingTemplate
-Issuing template id, name, or alias.
+### -RequestPolicy
+Request policy id, name, or alias.
 Tab completion is supported.
 
 For CMSaaS, the template must be associated with the provided -Application.
@@ -157,7 +176,7 @@ For CMSaaS, the template must be associated with the provided -Application.
 ```yaml
 Type: String
 Parameter Sets: (All)
-Aliases:
+Aliases: IssuingTemplate
 
 Required: True
 Position: Named
@@ -244,7 +263,7 @@ Accept wildcard characters: False
 ### -KeySize
 Specify a key size for RSA keys
 Valid values are: 2048, 3072, 4096
-If not provided, the default from the issuing template will be used.
+If not provided, the default from the request policy will be used.
 Cannot be used with -KeyCurve.
 
 ```yaml
@@ -262,8 +281,27 @@ Accept wildcard characters: False
 ### -KeyCurve
 Specify the elliptic curve for key generation.
 Valid values are: P256, P384, P521, ED25519
-If not provided, the default from the issuing template will be used.
+If not provided, the default from the request policy will be used.
 Cannot be used with -KeySize.
+
+```yaml
+Type: String
+Parameter Sets: ASK
+Aliases:
+
+Required: False
+Position: Named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -Algorithm
+Key algorithm to generate, eg.
+post-quantum ML-DSA65, or 'ECDSA P-384' or 'RSA 3072' where ML-DSA isn't available yet.
+Valid values are: 'RSA 3072', 'RSA 4096', 'ECDSA P-384', 'ECDSA P-521', ML-DSA44, ML-DSA65, ML-DSA87
+The request policy and its CA must allow the algorithm and keys generated by Venafi; otherwise the request is rejected with the reason.
+Cannot be used with -KeySize or -KeyCurve.
 
 ```yaml
 Type: String

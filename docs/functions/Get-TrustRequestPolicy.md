@@ -1,30 +1,30 @@
-# Get-TrustIssuingTemplate
+# Get-TrustRequestPolicy
 
 ## SYNOPSIS
-Get issuing template info
+Get request policy info
 
 ## SYNTAX
 
 ### ID (Default)
 ```
-Get-TrustIssuingTemplate [-IssuingTemplate] <String> [-TrustClient <TrustClient>]
+Get-TrustRequestPolicy [-RequestPolicy] <String> [-TrustClient <TrustClient>]
  [-ProgressAction <ActionPreference>] [<CommonParameters>]
 ```
 
 ### All
 ```
-Get-TrustIssuingTemplate [-All] [-CertificateAuthority <String>] [-TrustClient <TrustClient>]
+Get-TrustRequestPolicy [-All] [-CertificateAuthority <String>] [-TrustClient <TrustClient>]
  [-ProgressAction <ActionPreference>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
-Get 1 or more issuing template details
+Get 1 or more request policy details
 
 ## EXAMPLES
 
 ### EXAMPLE 1
 ```
-Get-TrustIssuingTemplate -IssuingTemplate 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
+Get-TrustRequestPolicy -RequestPolicy 'ca7ff555-88d2-4bfc-9efa-2630ac44c1f2'
 ```
 
 issuingTemplateId                   : 0a19eaf2-b22b-11ea-a1eb-a37c69eabd4e
@@ -62,7 +62,7 @@ Get a single object by ID
 
 ### EXAMPLE 2
 ```
-Get-TrustIssuingTemplate -IssuingTemplate 'MyTemplate'
+Get-TrustRequestPolicy -RequestPolicy 'MyPolicy'
 ```
 
 Get a single object by name. 
@@ -70,27 +70,27 @@ The name is case sensitive.
 
 ### EXAMPLE 3
 ```
-Get-TrustIssuingTemplate -All
+Get-TrustRequestPolicy -All
 ```
 
-Get all issuing templates
+Get all request policies
 
 ### EXAMPLE 4
 ```
-Get-TrustIssuingTemplate -All -CA 'MyCA'
+Get-TrustRequestPolicy -All -CA 'MyCA'
 ```
 
-Get all issuing templates with a specific certificate authority
+Get all request policies with a specific certificate authority
 
 ## PARAMETERS
 
-### -IssuingTemplate
-Issuing template ID or name
+### -RequestPolicy
+Request policy ID or name
 
 ```yaml
 Type: String
 Parameter Sets: ID
-Aliases: issuingTemplateId
+Aliases: IssuingTemplate, issuingTemplateId
 
 Required: True
 Position: 1
@@ -100,7 +100,7 @@ Accept wildcard characters: False
 ```
 
 ### -All
-Get all issuing templates
+Get all request policies
 
 ```yaml
 Type: SwitchParameter

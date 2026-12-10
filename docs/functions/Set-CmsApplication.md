@@ -7,7 +7,7 @@ Update an existing application
 
 ```
 Set-CmsApplication [-Application] <String> [[-Name] <String>] [[-TeamOwner] <String[]>]
- [[-IssuingTemplate] <String[]>] [-NoOverwrite] [-PassThru] [[-TrustClient] <TrustClient>]
+ [[-RequestPolicy] <String[]>] [-NoOverwrite] [-PassThru] [[-TrustClient] <TrustClient>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
@@ -40,7 +40,7 @@ Append this team to the list of owners
 
 ### EXAMPLE 4
 ```
-Set-CmsApplication -ID 'MyApp' -IssuingTemplate 'Template1', 'Template2'
+Set-CmsApplication -ID 'MyApp' -RequestPolicy 'Policy1', 'Policy2'
 ```
 
 Update the templates associated with application. 
@@ -94,13 +94,13 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IssuingTemplate
-Associate one or more issuing templates by ID or name
+### -RequestPolicy
+Associate one or more request policies by ID or name
 
 ```yaml
 Type: String[]
 Parameter Sets: (All)
-Aliases:
+Aliases: IssuingTemplate
 
 Required: False
 Position: 4

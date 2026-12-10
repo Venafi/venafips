@@ -7,28 +7,28 @@ Create a new application
 
 ### NoTarget (Default)
 ```
-New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-IssuingTemplate <String[]>]
+New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-RequestPolicy <String[]>]
  [-PassThru] [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm]
  [<CommonParameters>]
 ```
 
 ### FqdnIPRange
 ```
-New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-IssuingTemplate <String[]>]
+New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-RequestPolicy <String[]>]
  -Fqdn <String[]> -IPRange <String[]> -Port <String[]> [-PassThru] [-TrustClient <TrustClient>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### Fqdn
 ```
-New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-IssuingTemplate <String[]>]
+New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-RequestPolicy <String[]>]
  -Fqdn <String[]> -Port <String[]> [-PassThru] [-TrustClient <TrustClient>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### IPRange
 ```
-New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-IssuingTemplate <String[]>]
+New-CmsApplication -Name <String> -Owner <String[]> [-Description <String>] [-RequestPolicy <String[]>]
  -IPRange <String[]> -Port <String[]> [-PassThru] [-TrustClient <TrustClient>]
  [-ProgressAction <ActionPreference>] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
@@ -47,7 +47,7 @@ Create a new application
 
 ### EXAMPLE 2
 ```
-New-CmsApplication -Name 'MyNewApp' -Owner '4ba1e64f-12ad-4a34-a0e2-bc4481a56f7d' -CertificateIssuingTemplate @{'9c9618e8-6b4c-4a1c-8c11-902c9b2676d3'=$null} -Description 'this app is awesome' -Fqdn 'me.com' -IPRange '1.2.3.4/24' -Port '443','9443'
+New-CmsApplication -Name 'MyNewApp' -Owner '4ba1e64f-12ad-4a34-a0e2-bc4481a56f7d' -RequestPolicy '9c9618e8-6b4c-4a1c-8c11-902c9b2676d3' -Description 'this app is awesome' -Fqdn 'me.com' -IPRange '1.2.3.4/24' -Port '443','9443'
 ```
 
 Create a new application with optional details
@@ -106,13 +106,13 @@ Accept pipeline input: True (ByPropertyName)
 Accept wildcard characters: False
 ```
 
-### -IssuingTemplate
-1 or more issuing template IDs or names to associate with the new application
+### -RequestPolicy
+1 or more request policy IDs or names to associate with the new application
 
 ```yaml
 Type: String[]
 Parameter Sets: (All)
-Aliases:
+Aliases: IssuingTemplate
 
 Required: False
 Position: Named

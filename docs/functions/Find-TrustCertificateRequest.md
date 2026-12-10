@@ -8,7 +8,7 @@ Find certificate requests
 ### SimpleFilter (Default)
 ```
 Find-TrustCertificateRequest [-Status <String[]>] [-Application <String[]>] [-User <String[]>]
- [-IssuingTemplate <String[]>] [-KeyLength <Int32>] [-CreateDateFrom <DateTime>] [-IncludeAny]
+ [-RequestPolicy <String[]>] [-KeyLength <Int32>] [-CreateDateFrom <DateTime>] [-IncludeAny]
  [-Order <PSObject[]>] [-First <Int32>] [-TrustClient <TrustClient>] [-ProgressAction <ActionPreference>]
  [<CommonParameters>]
 ```
@@ -85,13 +85,13 @@ Accept pipeline input: False
 Accept wildcard characters: False
 ```
 
-### -IssuingTemplate
-One or more issuing template id or names
+### -RequestPolicy
+One or more request policy id or names
 
 ```yaml
 Type: String[]
 Parameter Sets: SimpleFilter
-Aliases:
+Aliases: IssuingTemplate
 
 Required: False
 Position: Named

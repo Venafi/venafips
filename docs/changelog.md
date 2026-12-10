@@ -1,3 +1,19 @@
+## 7.3.1
+- Add post-quantum ML-DSA and SLH-DSA keys to `New-TrustCsr` with `-Algorithm`, eg. `-Algorithm ML-DSA65`.
+- Add the `New-CmCsr` alias for `New-TrustCsr` for Certificate Manager, Self-Hosted.
+- `New-TrustCertificate` on Certificate Manager SaaS now fails straight away with *-Application is required for Certificate Manager SaaS* when `-Application` isn't provided.  Previously the request was sent and Certificate Manager SaaS rejected it with *Non-empty application id must be specified*.  NGTS doesn't use applications, so `-Application` remains optional there.
+- Rename issuing templates to request policies to match the product, eg. `Get-TrustRequestPolicy` and `-RequestPolicy`.  The old names remain as aliases.
+- Fix `Find-TrustLog` failing with *504 (Gateway Timeout)* on Certificate Manager, SaaS.  Results are now ordered by `activityDate` descending, newest first, unless `-Order` is provided, [#442](https://github.com/Venafi/VenafiPS/issues/442).
+- Fix `Find-TrustLog -EventType` and `-EventName` being ignored, so results weren't filtered by event type or name.
+- To help with the [NSA advisory](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) to accelerate the move to post-quantum cryptography, existing certificates can now be moved in bulk to a new key algorithm and CA, eg. ML-DSA, or P-384 or RSA 3072 where ML-DSA isn't available yet.  See the `-Algorithm` changes below.
+- Add `-Algorithm` and `-CertificateAuthorityPath` to `Invoke-CmCertificateAction -Renew` to move certificates to a new key algorithm and CA, eg. `-Algorithm ML-DSA87`, or `-Algorithm 'ECDSA P-384'` off P-256.  Results include the previous values.
+- Add `-Wait` to `Invoke-CmCertificateAction -Renew` to wait for each renewal and return any CA error.
+- Add `-Algorithm` to `New-TrustCertificate` and `Invoke-TrustCertificateAction -Renew` to choose the key, eg. `-Algorithm ML-DSA65` or `-Algorithm 'ECDSA P-384'`.
+- Fix `Invoke-CmCertificateAction -AdditionalParameter` being ignored for 25 or more certificates.
+- Fix `Invoke-TrustCertificateAction -Renew` failing on NGTS, which has no applications.  The request policy comes from `-RequestPolicy` or the original request.
+- Fix `Invoke-TrustCertificateAction -Renew -Wait` returning success when the renewal fails, eg. the CA denies it.  The reason is now in `error`.
+- Fix Windows integrated authentication to Certificate Manager, Self-Hosted failing with *(401) Unauthorized*, [#444](https://github.com/Venafi/VenafiPS/issues/444).  Thanks @um-2024 for the detailed report and fix!
+
 ## 7.3.0
 - Fix Microsoft Defender blocking the module on import with *This script contains malicious content and has been blocked by your antivirus software*, [#433](https://github.com/Venafi/VenafiPS/issues/433).  This affected 7.2.0 and 7.2.1.  Defender's script scanning flagged one line of the VSAT_HPKE encryption code, which now builds the same bytes a different way, so nothing changes in how values are encrypted.  Thanks @Kevinf63 for reporting it!
 - Add `New-TrustCsr` to generate a private key and certificate signing request locally, so the private key never leaves your machine, eg. `$csr = New-TrustCsr -CommonName 'app.mycert.com' -KeyCurve P256 -PrivateKeyPassword $pw` followed by `New-TrustCertificate -IssuingTemplate $template -Csr $csr.Csr`.  RSA (2048, 3072, 4096), EC (P256, P384, P521), and ED25519 keys are supported, with subject fields and DNS, IP, email, and URI SANs.  The private key is returned as PKCS#8 PEM, encrypted with the optional `-PrivateKeyPassword`.  Use `-OutPath` to save the CSR and key to files.  No connection is required and it works on Windows PowerShell 5.1.  The same CSR can be used with `New-CmCertificate -Csr`.
@@ -1014,6 +1030,7 @@ This is a major release.  Although every attempt has been made to be backwards c
 - Breaking change: Update New-TppObject to simplify the attributes provided, now just pass a hashtable of object key/value pairs.
 - Better parameter support for New-TppCertificate with Name and CommonName
 - Rename Get-TppLog to Read-TppLog
+
 
 
 
