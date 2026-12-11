@@ -65,14 +65,31 @@ function Get-CmObject {
 
     process {
 
-        if ( $PSCmdLet.ParameterSetName -eq 'ByPath' ) {
-            foreach ($p in $Path) {
-                [CmObject]::new($p)
+        # api calls are made here, not in the CmObject class.  see the note in the class.
+        $items = if ( $PSCmdLet.ParameterSetName -eq 'ByPath' ) { $Path } else { $Guid }
+
+        foreach ($item in $items) {
+
+            $response = if ( $PSCmdLet.ParameterSetName -eq 'ByPath' ) {
+                $item = $item | ConvertTo-CmFullPath
+                Invoke-TrustRestMethod -Method Post -UriLeaf 'config/DnToGuid' -Body @{ ObjectDN = $item }
             }
-        }
-        else {
-            foreach ($g in $Guid) {
-                [CmObject]::new($g)
+            else {
+                Invoke-TrustRestMethod -Method Post -UriLeaf 'config/GuidToDN' -Body @{ ObjectGUID = "{$item}" }
+            }
+
+            switch ($response.Result) {
+                1 {
+                    if ( $PSCmdLet.ParameterSetName -eq 'ByPath' ) {
+                        [CmObject]::new($item, $response.Guid, $response.ClassName)
+                    }
+                    else {
+                        [CmObject]::new($response.ObjectDN, $item, $response.ClassName)
+                    }
+                }
+                7 { throw [System.UnauthorizedAccessException]::new($response.Error) }
+                400 { throw [System.Management.Automation.ItemNotFoundException]::new($response.Error) }
+                default { throw $response.Error }
             }
         }
     }

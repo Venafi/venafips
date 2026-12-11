@@ -645,7 +645,7 @@ function Find-CmCertificate {
         }
         elseif ( $PSBoundParameters.ContainsKey('Guid') ) {
             # guid provided, get path
-            $pathObject = [CmObject]::new($Guid)
+            $pathObject = Get-CmObject -Guid $Guid
             if ( $pathObject.TypeName -ne 'Policy' ) {
                 throw [System.Management.Automation.PSArgumentOutOfRangeException]::new('Guid', $pathObject.TypeName, 'Must be a Policy')
                 return

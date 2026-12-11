@@ -136,7 +136,7 @@ function Get-CmCertificate {
 
                 if ( $PSItem -like '\ved*' ) {
                     # a path was provided, get the guid
-                    $thisGuid = [CmObject]::new($PSItem).Guid
+                    $thisGuid = (Get-CmObject -Path $PSItem -TrustClient $using:TrustClient).Guid
                 }
                 else {
                     $thisGuid = ([guid] $PSItem).ToString()
