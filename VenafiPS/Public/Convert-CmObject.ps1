@@ -99,7 +99,7 @@ function Convert-CmObject {
 
             if ( $response.Result -eq 1 ) {
                 if ( $PassThru ) {
-                    [CmObject]::new($Path)
+                    Get-CmObject -Path $Path
                 }
             }
             else {

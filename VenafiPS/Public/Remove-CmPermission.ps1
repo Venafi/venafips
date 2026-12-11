@@ -102,7 +102,7 @@ function Remove-CmPermission {
 
         foreach ($thisInputObject in $inputObject) {
             if ( $PSCmdLet.ParameterSetName -eq 'ByPath' ) {
-                $thisGuid = [CmObject]::new($thisInputObject).Guid
+                $thisGuid = (Get-CmObject -Path $thisInputObject).Guid
             } else {
                 $thisGuid = $thisInputObject
             }
