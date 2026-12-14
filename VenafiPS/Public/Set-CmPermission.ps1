@@ -246,7 +246,7 @@ function Set-CmPermission {
         }
 
         if ( $Path ) {
-            $thisGuid = [CmObject]::new($Path).Guid
+            $thisGuid = (Get-CmObject -Path $Path).Guid
         }
         else {
             $thisGuid = $Guid

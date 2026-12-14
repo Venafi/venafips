@@ -105,7 +105,7 @@ function Remove-CmCertificate {
             ScriptBlock   = {
 
                 try {
-                    $guid = [CmObject]::new($PSItem).Guid
+                    $guid = (Get-CmObject -Path $PSItem -TrustClient $using:TrustClient).Guid
                 }
                 catch {
                     Write-Error "'$PSItem' is not a valid path"

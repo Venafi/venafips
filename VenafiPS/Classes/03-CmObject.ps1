@@ -6,33 +6,12 @@
     [string] $Name
     [string] $ParentPath
 
-    # Construct from all values — no API call
+    # Construct from all values.  Use Get-CmObject to look up an object by path or guid.
+    # Class methods must not call module functions which use the session, eg. Invoke-TrustRestMethod.
+    # In Windows PowerShell, after the module is removed and imported again, class methods still run in the
+    # first module instance where $script:TrustClient is not set.
     CmObject([string] $Path, [guid] $Guid, [string] $TypeName) {
         $this._init($Path, $Guid, $TypeName)
-    }
-
-    # Construct from Path — resolves Guid and TypeName via API
-    CmObject([string] $Path) {
-        $response = Invoke-TrustRestMethod -Method Post -UriLeaf 'config/DnToGuid' -Body @{ ObjectDN = ($Path | ConvertTo-CmFullPath) }
-
-        switch ($response.Result) {
-            1 { $this._init($Path, $response.Guid, $response.ClassName) }
-            7 { throw [System.UnauthorizedAccessException]::new($response.Error) }
-            400 { throw [System.Management.Automation.ItemNotFoundException]::new($response.Error) }
-            default { throw $response.Error }
-        }
-    }
-
-    # Construct from Guid — resolves Path and TypeName via API
-    CmObject([guid] $Guid) {
-        $response = Invoke-TrustRestMethod -Method Post -UriLeaf 'config/GuidToDN' -Body @{ ObjectGUID = "{$Guid}" }
-
-        switch ($response.Result) {
-            1 { $this._init($response.ObjectDN, $Guid, $response.ClassName) }
-            7 { throw [System.UnauthorizedAccessException]::new($response.Error) }
-            400 { throw [System.Management.Automation.ItemNotFoundException]::new($response.Error) }
-            default { throw $response.Error }
-        }
     }
 
     hidden [void] _init([string] $path, [object] $guid, [string] $typeName) {
