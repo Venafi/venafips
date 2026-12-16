@@ -1,3 +1,6 @@
+## 7.3.2
+- Fix *Please run New-TrustClient* errors from `Add-CmAdaptableHash` and other Certificate Manager, Self-Hosted functions after VenafiPS is imported again on Windows PowerShell.
+
 ## 7.3.1
 - Add post-quantum ML-DSA and SLH-DSA keys to `New-TrustCsr` with `-Algorithm`, eg. `-Algorithm ML-DSA65`.
 - Add the `New-CmCsr` alias for `New-TrustCsr` for Certificate Manager, Self-Hosted.
@@ -1030,6 +1033,7 @@ This is a major release.  Although every attempt has been made to be backwards c
 - Breaking change: Update New-TppObject to simplify the attributes provided, now just pass a hashtable of object key/value pairs.
 - Better parameter support for New-TppCertificate with Name and CommonName
 - Rename Get-TppLog to Read-TppLog
+
 
 
 
